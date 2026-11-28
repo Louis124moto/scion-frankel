@@ -322,9 +322,11 @@ static void recycleStandaloneTexture(NmbTexture *handle,const NmbTextureDescript
  }
  for(NmbTexture *old:evicted)nmb_texture_release(old);
 }
+#include "LazySurface.h"
 @implementation NBTexture
+- (NmbTexture *)handle {return _lazySurface?[self lazyPin]:_handle;}
 - (void)dealloc {
- if(_handle) {
+ [self lazyForget];if(_handle) {
   if(_hasRequestDescriptor && !_surface && !_buffer && !_parent && !_parentHeap && !_noRecycle)
    recycleStandaloneTexture(_handle,_requestDescriptor,[self allocatedSize]);
   else
@@ -364,10 +366,10 @@ static void recycleStandaloneTexture(NmbTexture *handle,const NmbTextureDescript
 - (id<MTLTexture>)parentTexture {return _parent;}
 - (id<MTLResource>)rootResource {return _parent?(id<MTLResource>)_parent:(_buffer?(id<MTLResource>)_buffer:nil);}
 - (uint64_t)gpuAddress {return _buffer?[_buffer gpuAddress]+_offset:0;}
-- (uint64_t)gpuHandle {return (uint64_t)(uintptr_t)_handle;}
-- (MTLResourceID)gpuResourceID {return sweetResourceID(_handle);}
+- (uint64_t)gpuHandle {return (uint64_t)(uintptr_t)self.handle;}
+- (MTLResourceID)gpuResourceID {return sweetResourceID(self.handle);}
 - (NSUInteger)resourceIndex {return 0;}
-- (NSUInteger)uniqueIdentifier {return (NSUInteger)(uintptr_t)_handle;}
+- (NSUInteger)uniqueIdentifier {return (NSUInteger)(uintptr_t)self;}
 - (NSUInteger)rotation {return 0;}
 - (NSUInteger)allocatedSize {
  if(_surface)return IOSurfaceGetAllocSize(_surface);
@@ -385,13 +387,13 @@ static void recycleStandaloneTexture(NmbTexture *handle,const NmbTextureDescript
 }
 - (MTLPurgeableState)setPurgeableState:(MTLPurgeableState)state {
  if(state==MTLPurgeableStateEmpty)_noRecycle=YES;
- const uint64_t answer=nmb_texture_set_purgeable_state(_handle,state);
+ const uint64_t answer=nmb_texture_set_purgeable_state(self.handle,state);
  if(!answer)NBLOG(@"native-metal: texture setPurgeableState refused: %@",lastError());
  return (MTLPurgeableState)answer;
 }
-- (NSUInteger)heapOffset {return nmb_texture_heap_offset(_handle);}
-- (BOOL)isAliasable {return nmb_texture_is_aliasable(_handle);}
-- (void)makeAliasable {_noRecycle=YES;if(!nmb_texture_make_aliasable(_handle))NBLOG(@"native-metal: texture makeAliasable refused: %@",lastError());}
+- (NSUInteger)heapOffset {return nmb_texture_heap_offset(self.handle);}
+- (BOOL)isAliasable {return nmb_texture_is_aliasable(self.handle);}
+- (void)makeAliasable {_noRecycle=YES;if(!nmb_texture_make_aliasable(self.handle))NBLOG(@"native-metal: texture makeAliasable refused: %@",lastError());}
 NB_RESOURCE_SPI
 - (id<MTLTexture>)view:(NmbTexture *)handle {
  if(!handle){NBLOG(@"native-metal: texture view refused: %@",lastError());return nil;}
@@ -401,11 +403,11 @@ NB_RESOURCE_SPI
  return (id<MTLTexture>)view;
 }
 - (id<MTLTexture>)newTextureViewWithPixelFormat:(MTLPixelFormat)format {
- return [self view:nmb_texture_new_view(_handle,format,0,nullptr,nullptr,true)];
+ return [self view:nmb_texture_new_view(self.handle,format,0,nullptr,nullptr,true)];
 }
 - (id<MTLTexture>)newTextureViewWithPixelFormat:(MTLPixelFormat)format textureType:(MTLTextureType)type levels:(NSRange)levels slices:(NSRange)slices {
  const uint64_t l[2]={levels.location,levels.length},s[2]={slices.location,slices.length};
- id<MTLTexture> v=[self view:nmb_texture_new_view(_handle,format,type,l,s,false)];
+ id<MTLTexture> v=[self view:nmb_texture_new_view(self.handle,format,type,l,s,false)];
  if(v){((NBTexture *)v).parentRelativeLevel=levels.location;((NBTexture *)v).parentRelativeSlice=slices.location;}
  return v;
 }
@@ -430,7 +432,7 @@ NB_RESOURCE_SPI
 - (void)replaceRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level slice:(NSUInteger)slice withBytes:(const void *)bytes bytesPerRow:(NSUInteger)row bytesPerImage:(NSUInteger)image {
  const uint64_t region[6]={r.origin.x,r.origin.y,r.origin.z,r.size.width,r.size.height,r.size.depth};
  const uint64_t length=(r.size.depth>1?image*(r.size.depth-1):0)+row*r.size.height;
- if(!nmb_texture_replace(_handle,region,level,slice,bytes,row,image,length))NBLOG(@"native-metal: replaceRegion refused: %@",lastError());
+ if(!nmb_texture_replace(self.handle,region,level,slice,bytes,row,image,length))NBLOG(@"native-metal: replaceRegion refused: %@",lastError());
 }
 - (void)replaceRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level withBytes:(const void *)bytes bytesPerRow:(NSUInteger)row {
  [self replaceRegion:r mipmapLevel:level slice:0 withBytes:bytes bytesPerRow:row bytesPerImage:row*r.size.height];
@@ -438,7 +440,7 @@ NB_RESOURCE_SPI
 - (void)getBytes:(void *)bytes bytesPerRow:(NSUInteger)row bytesPerImage:(NSUInteger)image fromRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level slice:(NSUInteger)slice {
  const uint64_t region[6]={r.origin.x,r.origin.y,r.origin.z,r.size.width,r.size.height,r.size.depth};
  const uint64_t length=(r.size.depth>1?image*(r.size.depth-1):0)+row*r.size.height;
- if(!nmb_texture_get_bytes(_handle,bytes,row,image,length,region,level,slice))NBLOG(@"native-metal: getBytes refused: %@",lastError());
+ if(!nmb_texture_get_bytes(self.handle,bytes,row,image,length,region,level,slice))NBLOG(@"native-metal: getBytes refused: %@",lastError());
 }
 - (void)getBytes:(void *)bytes bytesPerRow:(NSUInteger)row fromRegion:(MTLRegion)r mipmapLevel:(NSUInteger)level {
  [self getBytes:bytes bytesPerRow:row bytesPerImage:row*r.size.height fromRegion:r mipmapLevel:level slice:0];
@@ -871,7 +873,7 @@ static void notified(void *context,uint64_t value) {
 @property(nonatomic,strong) NSMutableSet *surfaces,*writtenSurfaces;
 // Runtime handles retain GPU storage, but only the Objective-C owner retains
 // a no-copy deallocator, its memory owner and texture/heap ancestry.
-@property(nonatomic,strong) NSMutableSet *resourceOwners;
+@property(nonatomic,strong) NSMutableSet *resourceOwners,*lazyTextures;   // lazyTextures: LazySurface.h
 @property(nonatomic,strong) dispatch_group_t handlers;
 @property(nonatomic,strong) dispatch_group_t schedulingHandlers;
 @property(nonatomic) BOOL schedulingDelivered;
@@ -943,7 +945,7 @@ static void waitForResource(id resource) {
   if(stage==2 && sweetYCbCrFormat(t.descriptor.format))
    if(id<MTLTexture> flat=sweetYCbCrFlat(texture,t.surface,t.descriptor.format,_commandBuffer)){texture=flat;[_commandBuffer.resourceOwners addObject:flat];}
  }
- [self check:nmb_encoder_set_texture(_handle,stage,texture?[(NBTexture *)texture handle]:nullptr,(uint32_t)index) what:"setTexture"];
+ [self check:nmb_encoder_set_texture(_handle,stage,texture?[(NBTexture *)texture handleForUseIn:_commandBuffer.lazyTextures]:nullptr,(uint32_t)index) what:"setTexture"];
 }
 - (void)sampler:(id<MTLSamplerState>)sampler index:(NSUInteger)index stage:(uint32_t)stage {
  if(_refused)return;
@@ -1333,11 +1335,11 @@ static void completed(void *context);
 static void scheduled(void *context);
 @implementation NBCommandBuffer
 - (instancetype)init {
- if((self=[super init])){_scheduledHandlers=[NSMutableArray array];_completedHandlers=[NSMutableArray array];_surfaces=[NSMutableSet set];_writtenSurfaces=[NSMutableSet set];_resourceOwners=[NSMutableSet set];_handlers=dispatch_group_create();_schedulingHandlers=dispatch_group_create();}
+ if((self=[super init])){_scheduledHandlers=[NSMutableArray array];_completedHandlers=[NSMutableArray array];_surfaces=[NSMutableSet set];_writtenSurfaces=[NSMutableSet set];_resourceOwners=[NSMutableSet set];_lazyTextures=[NSMutableSet set];_handlers=dispatch_group_create();_schedulingHandlers=dispatch_group_create();}
  if(self)createdUs=nowUs();
  return self;
 }
-- (void)dealloc {nmb_command_buffer_release(_handle);}
+- (void)dealloc {if(_lazyTextures.count)[NBTexture lazySurfacesDone:[_lazyTextures allObjects]];nmb_command_buffer_release(_handle);}
 - (id<MTLCommandQueue>)commandQueue {return (id<MTLCommandQueue>)_queue;}
 - (BOOL)retainedReferences {return YES;}
 // Protected content is not supported (the runtime's AppleOnlyCall::SetProtectionOptions takes Metal's default only): any other option fails
@@ -1486,7 +1488,7 @@ static void scheduled(void *context);
  if(!self.failedLocally)flushSurfaces(_writtenSurfaces);
  // Actual GPU completion (or a local refusal that never submitted) is the
  // release point. A retained completed command must not pin every old frame.
- [_surfaces removeAllObjects];[_writtenSurfaces removeAllObjects];[_resourceOwners removeAllObjects];
+ if(_lazyTextures.count){NSArray *lazy=[_lazyTextures allObjects];[_lazyTextures removeAllObjects];[NBTexture lazySurfacesDone:lazy];}[_surfaces removeAllObjects];[_writtenSurfaces removeAllObjects];[_resourceOwners removeAllObjects];
  @synchronized(gInFlight){[gInFlight removeObject:self];}
  NSArray *completedHandlers;
  @synchronized(self){
@@ -2263,13 +2265,13 @@ static uint64_t askAnswer(SEL cmd,NSUInteger arg);
   }
  }
  NBBuffer *buffer=surfaceBuffer(surface,base,bytes);if(!buffer)return nil;
- NmbTextureDescriptor descriptor;if(!textureDescriptor(d,&descriptor))return nil;
+ NmbTextureDescriptor descriptor;if(!textureDescriptor(d,&descriptor))return nil;const NmbTextureDescriptor request=descriptor;
  NmbTexture *handle=nmb_texture_new_iosurface(buffer.handle,&descriptor,&sp);
  noteFormat((uint32_t)descriptor.format,handle!=nullptr);
  if(!handle){NBLOG(@"native-metal: texture over iosurface (plane %lu/%lu fmt %u ostype 0x%x) refused: %@",(unsigned long)plane,(unsigned long)planeCount,(unsigned)descriptor.format,(unsigned)IOSurfaceGetPixelFormat(surface),lastError());return nil;}
  NBTexture *texture=[NBTexture new];texture.handle=handle;nmb_texture_describe(handle,&descriptor);texture.descriptor=descriptor;
  texture.buffer=buffer;texture.offset=(NSUInteger)offset;texture.rowBytes=(NSUInteger)rowBytes;
- texture.surface=(IOSurfaceRef)CFRetain(surface);texture.surfacePlane=plane;
+ texture.surface=(IOSurfaceRef)CFRetain(surface);texture.surfacePlane=plane;[texture lazyAdopt:request plane:sp];
  if(sweetYCbCrFormat(descriptor.format))sweetYCbCrMade(descriptor.format,surface,plane);
  return (id<MTLTexture>)texture;
 }
