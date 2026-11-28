@@ -4,8 +4,8 @@
 # had no build recipe, laid out as the root has them, in OUT (the overlay/ directory the root build reads):
 #   OUT/usr/lib/sbmtlc.dylib  tools/ios27/metal/sbmtlc.c: inserted into Metal clients other than backboardd (sweetinject), so that
 #                             the kernel starts them with ptrauth_disabled=1 and dyld takes the arm64 Metal plug-in; os_log capture
-#   OUT/usr/lib/m.dylib       the same and tools/ios27/metal/sbwall.m (the stop-gap static wallpaper), for PosterBoard and
-#                             SpringBoard: the kernel's built-in sweetinject names it
+#   OUT/usr/lib/m.dylib       the same library (sbmtlc.c with tools/ios27/metal/sbwall.m, the stop-gap static wallpaper, which
+#                             sbmtlc.c starts), under the name the kernel's built-in sweetinject gives PosterBoard and SpringBoard
 #   OUT/usr/lib/b.dylib       tools/ios27/brightness/sbbright.m: the brightness slider, in backboardd (built-in sweetinject)
 # As the test phones' copies were made (28 November 2026, read from them): arm64, iOS 16.0 minimum, Xcode 16.4's iPhoneOS
 # SDK (DEVELOPER_DIR, as for the kernel), ad hoc signed. Nothing of Apple's is copied: the SDK's headers and stubs are linked
@@ -18,11 +18,12 @@ export DEVELOPER_DIR
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 CC=(xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=16.0 -isysroot "$SDK" -O2 -Wall -Wno-unused-function)
 mkdir -p "$OUT/usr/lib"
-"${CC[@]}" -dynamiclib -install_name /usr/lib/sbmtlc.dylib -framework CoreFoundation \
-	"$T27/metal/sbmtlc.c" -o "$OUT/usr/lib/sbmtlc.dylib"
-"${CC[@]}" -dynamiclib -install_name /usr/lib/sbmtlc.dylib -fobjc-arc -framework CoreFoundation -framework Foundation \
-	-weak_framework UIKit -framework QuartzCore -framework CoreGraphics -lobjc \
-	"$T27/metal/sbmtlc.c" "$T27/metal/sbwall.m" -o "$OUT/usr/lib/m.dylib"
+# sbmtlc.c starts sbwall.m's wallpaper (which does something only in SpringBoard), so both libraries hold both files
+for lib in sbmtlc m; do
+	"${CC[@]}" -dynamiclib -install_name /usr/lib/sbmtlc.dylib -fobjc-arc -framework CoreFoundation -framework Foundation \
+		-weak_framework UIKit -framework QuartzCore -framework CoreGraphics -lobjc \
+		"$T27/metal/sbmtlc.c" "$T27/metal/sbwall.m" -o "$OUT/usr/lib/$lib.dylib"
+done
 "${CC[@]}" -dynamiclib -install_name /usr/lib/b.dylib -fobjc-arc -framework Foundation -lobjc \
 	"$T27/brightness/sbbright.m" -o "$OUT/usr/lib/b.dylib"
 for f in sbmtlc m b; do
