@@ -120,15 +120,20 @@ it needs:
 Lay the results out like the root (`usr/lib/sbca.dylib`, `usr/lib/s.dylib` as a second copy of it, `usr/local/starbite/lib/libOSMesa.8.dylib`,
 `usr/local/starbite/lib/libsbgl.dylib`, and for Metal `System/Library/Extensions/StarbiteMetal.bundle/`) in a directory, here `overlay/`.
 
-**This is the weakest part of the page.** These scripts were written and run on the project's Mac over several days; nobody has
-yet run them in order from a fresh clone, and there is no single command for them. To try, you need Homebrew with `bison`, `flex`,
-`meson` and LLVM 23, Rust through `rustup` (the script installs it under the build directory), about 10 GB and some hours. The
-Metal bundle on the test phones also has two later changes that are only on a draft branch (scion-kernel pull request 281); the
-OpenGL ES compositor needs neither and is the one to start with. Three files the test phones also carry have no
-public build recipe yet: `m.dylib` (a static wallpaper stand-in; its source is `tools/ios27/metal/sbwall.m`), `b.dylib` (the
-brightness slider) and the 24 stock wallpaper layers converted from HEIC to PNG. Without them the phone still starts; expect a
-black wallpaper and a brightness slider that does nothing. Without `overlay/` altogether the root builds and the kernel boots it,
-but nothing is drawn after the boot console.
+**One command** (since 28 November 2026): `tools/ios27/s9/build-overlay.sh inputs overlay` runs the scripts above in this
+order and lays their results out in `overlay/`, with the three small libraries that had no recipe before
+(`tools/ios27/s9/build-small-libs.sh`: `m.dylib`, the static wallpaper stand-in of `tools/ios27/metal/sbwall.m`; `b.dylib`,
+the brightness slider of `tools/ios27/brightness/sbbright.m`; `sbmtlc.dylib`) and the 24 stock wallpaper layers of your
+restore image rewritten from HEIC to PNG data (`sips`). `METAL=0` leaves the Metal compositor out (the OpenGL ES compositor
+needs none of it; boot with `tools/ios27/cmdline/starlte-rc-gl.txt`); `STEPS=34` runs only some steps again. You need
+Homebrew with `bison`, `flex`, `meson`, `ninja`, `cmake` and LLVM 23, Rust through `rustup` (the script installs it under the
+build directory), about 10 GB and some hours.
+
+How far it was run (28 November 2026, the Mac mini, 24B156): steps 3 and 4 end to end; `b.dylib` came out byte for byte the
+test phones' own, `m.dylib` with the same symbols as theirs, and the 24 wallpaper layers byte for byte theirs. Steps 1 and 2
+are the scripts the test phones' libraries were made with, run by hand in this order over several days; the script has not
+yet run them end to end from a fresh clone. Without `overlay/` altogether the root builds and the kernel boots it, but
+nothing is drawn after the boot console.
 
 ## 5. The root image (about an hour; the cache rewrite is a clean run, the rest is not)
 
