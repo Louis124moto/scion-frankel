@@ -14,17 +14,17 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 | Item | Repo | Owner | Status |
 |---|---|---|---|
 | Regression of everything merged since the last phone run (#398 #408 #416 #418-#422, xnu #70) | scion-kernel, xnu | scion-regress-1128 | **passed**: phone 2, main `adbb15d6` + fork `f2f59ddd`, SpringBoard x3 (21 s), Wi-Fi + BT each boot, home drawn, idle 16-17 %, no panic (28 Nov) |
-| #425 profile pin: fork `5d485cfa` -> `f2f59ddd` (a plain build of main had none of xnu #65-#70) | scion-kernel | gm | **needs CI + merge** (phone pass above) |
-| xnu #71 phone-tested arguments built in: `bt_vsc=1 bt_addr_efs=1 sweet_priv_ent=1 wifi_delay=10` | xnu | gm | **passed on phone 1** (28 Nov, G1 = main + #425 + #71 with the short line only): the line 1123 of 2048 bytes with no default left out, Wi-Fi link at 10 s, BT address from EFS, SpringBoard 21-24 s, Wi-Fi and BT up, idle 13 %. Merge with the soak |
-| #426 make-boot-image: canvas 828x1702 + `sweetfb_lh=1702`, `sweetspeed=442337279` (the phones' tree and line) | scion-kernel | gm | **needs phone test** (GM soak, an image made by make-boot-image.sh) |
-| #427 24B156 is the default and supported build; INSTALL-S9.md asks for 27.2.1 | scion-kernel | gm | **needs installer dry run** (below) |
-| #428 (merged) the ios-27 kernel builds on a stock Mac (mk-brcmfmac.sh: shasum, Xcode's ld, the applied tree); found by the installer dry run | scion-kernel | gm | **passed**: clean `make kernel` in 207 s on the mini, Wi-Fi driver made by the build |
+| #425, #432 profile pin: fork `5d485cfa` -> `f2f59ddd` -> `03ac856a` (a plain build of main had none of xnu #65-#72) | scion-kernel | gm | **merged** 28 Nov (phone passes above and on xnu #72) |
+| xnu #71 phone-tested arguments built in: `bt_vsc=1 bt_addr_efs=1 sweet_priv_ent=1 wifi_delay=10` | xnu | gm | **merged** 28 Nov after 13 boots of phone 1 with the short line only (line 1123 of 2048 bytes, nothing left out; Wi-Fi at 10 s; BT address from EFS) |
+| #426 make-boot-image: canvas 828x1702 + `sweetfb_lh=1702`, `sweetspeed=442337279` (the phones' tree and line) | scion-kernel | gm | **merged**: an image made by make-boot-image.sh with its defaults (sboot loader, 24B156 donor) booted on phone 1 (SpringBoard 15 s, Wi-Fi, BT, home drawn) |
+| #427 24B156 is the default and supported build; INSTALL-S9.md asks for 27.2.1; Apple's IPSW SHA-256 in the manifests | scion-kernel | gm | **merged** (installer dry run passed) |
+| #428 the ios-27 kernel builds on a stock Mac (mk-brcmfmac.sh: shasum, Xcode's ld, the applied tree); found by the installer dry run | scion-kernel | gm | **merged**: clean `make kernel` in 207 s on the mini, Wi-Fi driver made by the build |
 | #430 the rear camera's frames turned half a turn like the front's (`cam_s9_rear_turn`, on) | scion-kernel | gm | **needs phone test** and the owner's word on which camera was upside down (the front's preview uses M2M transform 6, whose flip/turn order is only inferred: if that is wrong the fix belongs in the M2M scaler instead) |
-| #431 the root's userland in one command (`build-overlay.sh`, `build-small-libs.sh`, the brightness slider's source) | scion-kernel | gm | **partly run**: b.dylib byte-for-byte the phones', m.dylib same symbols, 24/24 wallpaper layers byte-for-byte; Mesa/Metal steps are the existing scripts, not yet run end to end |
+| #431 the root's userland in one command (`build-overlay.sh`, `build-small-libs.sh`, the brightness slider's source) | scion-kernel | gm | **merged**: b.dylib byte-for-byte the phones', m.dylib same symbols, 24/24 wallpaper layers byte-for-byte; the Mesa/Metal steps (existing scripts) not yet run end to end from a fresh clone |
 | #406 HakiOS upstream sync (user space, loader, Wi-Fi layer); licence decided by the owner: APSL-2.0 for the sync's lines, mixed files, NOTICE | scion-kernel | parent / scion-regress-1128 | **merged** 28 Nov. Its Bluetooth follow-up is still owed: s4 0/3 BT, control 1/2 (inconclusive against the 36 % base rate). The GM kernel is rebuilt on it (gm2) |
 | hakios-uefi #2, hakios-sm7325 #2 (upstream syncs, same licence decision) | hakios-* | scion-regress-1128 | **merged** 28 Nov (7e6ff6d5, 95e1478b) |
 | scion-installer #34 prebuilt by default | scion-installer | scion-regress-1128 | **merged** 28 Nov (e9770869), CI green |
-| scion-installer #37: iOS 27 (`build-installer.sh --ios27`, ios27/build-ios27.sh, README) | scion-installer | gm | **dry run passed to the boot image** (run 3); CI pending |
+| scion-installer #37: iOS 27 (`build-installer.sh --ios27`, ios27/build-ios27.sh, README) | scion-installer | gm | **merged** (CI green; dry run passed to the boot image) |
 | xnu #70 camera preview composited (viewfinder no longer black) | xnu | scion-p1-1128 | **passed with `cam_metal=1`**: live rear viewfinder on phone 1 (28 Nov); without `cam_metal=1` the preview path is not built (see 2) |
 | Unmerged branches with no PR: scion-kernel `s9/mfc-idle` (iOS 16.5 MFC idle, never run), `installer/16.5-pin` (11 Nov, superseded by installer #35); xnu `wip/ios27-wifi-rc1`, `wip/m3-residual-loudlog(-r2)` (9-10 Nov WIP, superseded by the merged Wi-Fi defaults and M3 work); scion-installer `ci/fresh-build-mesa` (10 Nov); scion-boot-exynos9810 `web/landing-demo` (site demo) | all | owner | **deferred, not in GM** (stale or iOS 16.5 only; deleting branches is the owner's call) |
 
@@ -46,7 +46,7 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 
 | Bug | Owner | Status |
 |---|---|---|
-| Bluetooth does not come up on ~36 % of boots (BlueTool never exec'd): 50 of 140 logged boots of both phones, every kernel | gm | **cause found, fix needs phone test** (xnu #72): a deadlock in the fork's 16K-on-4K dyld pager froze securityd (three threads in `vm_page_sleep <- vm_fault_page <- dyld_pager_data_request`), and bluetoothd's boot-time keychain query waited on it forever. Likely behind some "rare hard hangs" too |
+| Bluetooth does not come up on ~36 % of boots (BlueTool never exec'd): 50 of 140 logged boots of both phones, every kernel | gm | **fixed, merged** (xnu #72; phone 1: 10 of 10 boots with BT up): a deadlock in the fork's 16K-on-4K dyld pager froze securityd (three threads in `vm_page_sleep <- vm_fault_page <- dyld_pager_data_request`), and bluetoothd's boot-time keychain query waited on it forever. Likely behind some "rare hard hangs" too |
 | Camera viewfinder black without `cam_metal=1`; with it: (a) first use on a fresh root compiles cameracaptured's PanVK shaders for 10+ minutes (30-98 s each, 100 % of a core; on a root whose cache is warm, none: phone 1 28 Nov) -> the warm-cache step (81-m2v-cache) needs cameracaptured's entries; (b) **backboardd crashes ~10 s into a camera session**: its GPU buffers grow 24 MiB at a time to the per-client cap (510/514 MiB; 629/640 with the cap raised on 24 Nov) and the refused allocation is a SIGSEGV, SpringBoard respawns; (c) big cores 50 -> 83 C in 8 s | gm | **blocked: not GM-ready**. `cam_metal=1` stays off; shipping gm-1 with a black viewfinder needs the owner's OK |
 | Camera preview upside down (owner, 28 Nov) | gm | #430 or an M2M fix (above) |
 | The 18:13 "USB wedge" of phone 1 (28 Nov) | - | **not a phone fault**: the phone kept running; the console came back on a new cable |
@@ -69,8 +69,8 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 
 | Test | Result |
 |---|---|
-| 2 cold boots to SpringBoard | pending |
-| 60 min idle, screen on/off cycles | pending |
-| 20 min mixed use (flicks, Settings, Camera open/close, Wi-Fi reconnect, BT on/off) | pending |
-| Reboot loop x5 | pending |
+| 2 cold boots to SpringBoard | **passed** on phone 1 (13 boots of main + the fork's #71/#72, short line; 1 boot of the make-boot-image image) |
+| 60 min idle, screen on/off cycles | **not run**: waits for the 60 fps work to land (the owner's priority), then on a free phone |
+| 20 min mixed use (flicks, Settings, Camera open/close, Wi-Fi reconnect, BT on/off) | **not run** (as above) |
+| Reboot loop x5 | **passed**: 10 consecutive boots (G3-L1..L10, 19:56-20:37Z): SpringBoard, Wi-Fi and BT each time, no panic, crashes only chronod/locationd once each, idle 7-13 %, big 48-50 C |
 | Pass = no panics, no crash loops, no respawn storms, temperatures in range, battery drain recorded | pending |
