@@ -70,7 +70,7 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 | Test | Result |
 |---|---|
 | 2 cold boots to SpringBoard | **passed** on phone 1 (13 boots of main + the fork's #71/#72, short line; 1 boot of the make-boot-image image) |
-| 60 min idle, screen on/off cycles | **not run**: waits for the 60 fps work to land (the owner's priority), then on a free phone |
-| 20 min mixed use (flicks, Settings, Camera open/close, Wi-Fi reconnect, BT on/off) | **not run** (as above) |
+| 60 min idle, screen on/off cycles | **started, cut at +5 min** (20:52-20:57Z, phone 1, main f98e0192): both phones then left the Mac's USB together (host side or unplugged). Found before that: **cameracaptured at 124-151 % CPU from 7 min after boot without `cam_metal=1`** (it loaded the Metal plug-in; big cores 61-67 C at idle). That is a soak failure to fix before gm-1 |
+| 20 min mixed use (flicks, Settings, Camera open/close, Wi-Fi reconnect, BT on/off) | **not run** |
 | Reboot loop x5 | **passed**: 10 consecutive boots (G3-L1..L10, 19:56-20:37Z): SpringBoard, Wi-Fi and BT each time, no panic, crashes only chronod/locationd once each, idle 7-13 %, big 48-50 C |
 | Pass = no panics, no crash loops, no respawn storms, temperatures in range, battery drain recorded | pending |
