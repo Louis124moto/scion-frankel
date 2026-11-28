@@ -15,14 +15,16 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 |---|---|---|---|
 | Regression of everything merged since the last phone run (#398 #408 #416 #418-#422, xnu #70) | scion-kernel, xnu | scion-regress-1128 | **passed**: phone 2, main `adbb15d6` + fork `f2f59ddd`, SpringBoard x3 (21 s), Wi-Fi + BT each boot, home drawn, idle 16-17 %, no panic (28 Nov) |
 | #425 profile pin: fork `5d485cfa` -> `f2f59ddd` (a plain build of main had none of xnu #65-#70) | scion-kernel | gm | **needs CI + merge** (phone pass above) |
-| xnu #71 phone-tested arguments built in: `bt_vsc=1 bt_addr_efs=1 sweet_priv_ent=1 wifi_delay=10` | xnu | gm | **needs phone test** (GM soak, an image with the short line) |
+| xnu #71 phone-tested arguments built in: `bt_vsc=1 bt_addr_efs=1 sweet_priv_ent=1 wifi_delay=10` | xnu | gm | **passed on phone 1** (28 Nov, G1 = main + #425 + #71 with the short line only): the line 1123 of 2048 bytes with no default left out, Wi-Fi link at 10 s, BT address from EFS, SpringBoard 21-24 s, Wi-Fi and BT up, idle 13 %. Merge with the soak |
 | #426 make-boot-image: canvas 828x1702 + `sweetfb_lh=1702`, `sweetspeed=442337279` (the phones' tree and line) | scion-kernel | gm | **needs phone test** (GM soak, an image made by make-boot-image.sh) |
 | #427 24B156 is the default and supported build; INSTALL-S9.md asks for 27.2.1 | scion-kernel | gm | **needs installer dry run** (below) |
-| #428 the ios-27 kernel builds on a stock Mac (mk-brcmfmac.sh: shasum, Xcode's ld, the applied tree) | scion-kernel | gm | **passed** on the mini (mk-brcmfmac rc 0); merge with the dry run |
-| #406 HakiOS upstream sync (user space, loader, Wi-Fi layer); licence decided by the owner: APSL-2.0 for the sync's lines, mixed files, NOTICE | scion-kernel | scion-regress-1128 | **needs phone test**: rebased (9190178c); S4a/S4b boot, Wi-Fi up, BT not yet up on its boots (S4c running) |
+| #428 (merged) the ios-27 kernel builds on a stock Mac (mk-brcmfmac.sh: shasum, Xcode's ld, the applied tree); found by the installer dry run | scion-kernel | gm | **passed**: clean `make kernel` in 207 s on the mini, Wi-Fi driver made by the build |
+| #430 the rear camera's frames turned half a turn like the front's (`cam_s9_rear_turn`, on) | scion-kernel | gm | **needs phone test** and the owner's word on which camera was upside down (the front's preview uses M2M transform 6, whose flip/turn order is only inferred: if that is wrong the fix belongs in the M2M scaler instead) |
+| #431 the root's userland in one command (`build-overlay.sh`, `build-small-libs.sh`, the brightness slider's source) | scion-kernel | gm | **partly run**: b.dylib byte-for-byte the phones', m.dylib same symbols, 24/24 wallpaper layers byte-for-byte; Mesa/Metal steps are the existing scripts, not yet run end to end |
+| #406 HakiOS upstream sync (user space, loader, Wi-Fi layer); licence decided by the owner: APSL-2.0 for the sync's lines, mixed files, NOTICE | scion-kernel | parent / scion-regress-1128 | **merged** 28 Nov. Its Bluetooth follow-up is still owed: s4 0/3 BT, control 1/2 (inconclusive against the 36 % base rate). The GM kernel is rebuilt on it (gm2) |
 | hakios-uefi #2, hakios-sm7325 #2 (upstream syncs, same licence decision) | hakios-* | scion-regress-1128 | **merged** 28 Nov (7e6ff6d5, 95e1478b) |
 | scion-installer #34 prebuilt by default | scion-installer | scion-regress-1128 | **merged** 28 Nov (e9770869), CI green |
-| scion-installer: iOS 27 (`build-installer.sh --ios27`, ios27/build-ios27.sh, README) | scion-installer | gm | **needs dry run + CI** |
+| scion-installer #37: iOS 27 (`build-installer.sh --ios27`, ios27/build-ios27.sh, README) | scion-installer | gm | **dry run passed to the boot image** (run 3); CI pending |
 | xnu #70 camera preview composited (viewfinder no longer black) | xnu | scion-p1-1128 | **passed with `cam_metal=1`**: live rear viewfinder on phone 1 (28 Nov); without `cam_metal=1` the preview path is not built (see 2) |
 | Unmerged branches with no PR: scion-kernel `s9/mfc-idle` (iOS 16.5 MFC idle, never run), `installer/16.5-pin` (11 Nov, superseded by installer #35); xnu `wip/ios27-wifi-rc1`, `wip/m3-residual-loudlog(-r2)` (9-10 Nov WIP, superseded by the merged Wi-Fi defaults and M3 work); scion-installer `ci/fresh-build-mesa` (10 Nov); scion-boot-exynos9810 `web/landing-demo` (site demo) | all | owner | **deferred, not in GM** (stale or iOS 16.5 only; deleting branches is the owner's call) |
 
@@ -44,8 +46,10 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 
 | Bug | Owner | Status |
 |---|---|---|
-| Bluetooth does not come up on ~39 % of boots (BlueTool never exec'd; 14 of 36 phone-2 boots 20-28 Nov, every kernel) | gm | **blocked: no fix yet** (needs a cause; the GM soak counts it) |
-| Camera viewfinder black without `cam_metal=1`; with it, cameracaptured spins and the cores overheat | p1 / gm | **blocked** (above) |
+| Bluetooth does not come up on ~36 % of boots (BlueTool never exec'd): 50 of 140 logged boots of both phones, every kernel | gm | **blocked: cause not found yet**. Kernel side identical in UP and DOWN boots (patch, node published 1-4 s after bluetoothd, before bluetoothuserd); chronod's crash timing the same; so bluetoothd stalls in user space before "Booting chipset". Sampled boots (`sweetsample=bluetoothd`) running on phone 1 |
+| Camera viewfinder black without `cam_metal=1`; with it, cameracaptured spins and the cores overheat | gm | **blocked**: the spin is PanVK compiling cameracaptured's fragment shaders (250-435 KB each, 30-98 s each, one after another, still going 30 min after boot, again on every boot: compiled pipelines are not kept). Needs a persistent pipeline cache or ahead-of-time compiles |
+| Camera preview upside down (owner, 28 Nov) | gm | #430 or an M2M fix (above) |
+| The 18:13 "USB wedge" of phone 1 (28 Nov) | - | **not a phone fault**: the phone kept running; the console came back on a new cable |
 | chronod and locationd crash at boot (once each, then fine) | - | baseline since 18 Nov; not a respawn storm |
 | scion-kernel #410 status bar laid out for the iPhone X notch | - | open; cosmetic |
 | INSTALL-S9.md "Known problems": rare hard hang (24 h return to TWRP), lock screen clock not drawn, wallpaper picker, four Control Centre controls, volume slider, no crash reports | - | open; listed in the release notes |
@@ -57,7 +61,8 @@ Phones: phone 1 = 2ab4dd7d2a037ece, phone 2 = 23edfb2021027ece (both SM-G960F, T
 
 | Step | Status |
 |---|---|
-| `build-installer.sh --ios27 --dry-run` on the Mac mini, 24B156 IPSW, clean clone of scion-kernel gm/candidate | run 1 failed at the kernel (mk-brcmfmac.sh, fixed in #428); run 2 in progress |
+| `build-installer.sh --ios27 --dry-run` on the Mac mini, 24B156 IPSW (SHA-256 = Apple's), clean clone of scion-kernel gm/candidate | run 1: kernel failed (fixed, #428); run 2: kernel built clean, boot image failed (devices/starlte not synced; fixed in #37 and INSTALL-S9); **run 3: boot image made** (e7abf3e0, 828x1702, the short line) |
+| scion-kernel CI | **blocked**: GitHub Actions has started no run for scion-kernel since 24 Nov 22:30Z (a manual re-run sits queued); the checks were run locally on gm/candidate and pass (owner: repository settings) |
 | The root from a clean clone (`--overlay`, sudo, 62 GB free) | **blocked**: the mini has 41 GB free; owner asked |
 
 ## 5. Soak (rock solid), on a FREE phone, the GM candidate (main + the rows above, defaults as decided)
