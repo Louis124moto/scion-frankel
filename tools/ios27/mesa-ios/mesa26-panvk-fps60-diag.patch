@@ -1,19 +1,58 @@
 mesa26-panvk-fps60-diag.patch: DIAGNOSTIC ONLY, not in mk-panvk27.sh's PATCHES (never part of a shipped bundle).
-fps60 (28 Nov): what each fragment shader of CoreAnimation's flick passes makes the Mali fetch, and two compile-time switches that
-change only where uniforms live (pixels must stay identical), to test whether the ~10 "other" L2 read beats per quad
-(GPU-PASSES.md §5) are uniform (FAU) fetches.
+fps60 (28-29 Nov): what each fragment shader of CoreAnimation's flick passes makes the Mali fetch, and compile-time switches that
+must leave pixels identical, to find what the ~11 "other" L2 read beats per quad (GPU-PASSES.md §5) are.
  - SBFS (kernel log, one line per fragment compile): binary size, work registers, spill (tls) size, FAU words (and how many are
    PanVK's sysvals/push constants), UBOs, textures, preload mask, NIR name.
  - SBDRAW (every 4096 fragment draws per process): per-draw means of FAU words, code bytes, registers, UBOs, textures, blend
    descriptors, spilling draws.
- - boot-arg sbpv=N (read once from kern.bootargs; PanVK's shader cache is off, so it applies to every compile of the boot):
-   bit 1: no UBO range pushed to FAU (loads stay LD_UBO); bit 2: no immediates promoted to FAU.
+ - kern.hakios.sbpv=N (the kernel's copy of boot-arg sbpv; needs xnu fps60 diag a1f0331, userland cannot read kern.bootargs):
+   bit 1: no UBO range pushed to FAU (loads stay LD_UBO); bit 2: no immediates promoted to FAU; bit 4: no NIR loop unrolling.
+ - The cache UUID is changed (0xa5 and the sbpv value): the metal2 bridge seeds a VkPipelineCache from disk, and a rebuilt PanVK
+   keeps the shipped LC_UUID, so without this CoreAnimation's shaders came from the cache compiled by the shipped PanVK and no
+   compile-time switch reached them (r2/k3: 4 SBFS lines, all vk-meta). With it every switch boot compiles afresh.
  - kept from the first fps60 run: kern.hakios.mtl_knob bit 0x10000 (forward pixel kill forced), 0x20000 (identical binaries at one copy).
 Apply after the PATCHES of mk-panvk27.sh: patch -p1 -d mesa-26.2.6 < mesa26-panvk-fps60-diag.patch
 
+diff -ru a/src/panfrost/compiler/bifrost/bifrost_nir.c b/src/panfrost/compiler/bifrost/bifrost_nir.c
+--- a/src/panfrost/compiler/bifrost/bifrost_nir.c	2026-11-29 19:39:19
++++ b/src/panfrost/compiler/bifrost/bifrost_nir.c	2026-11-29 19:39:19
+@@ -8,6 +8,23 @@
+ #include "compiler/glsl_types.h"
+ #include "compiler/nir/nir_builder.h"
+ #include "panfrost/compiler/pan_compiler.h"
++#ifdef __APPLE__
++#include <sys/sysctl.h>
++/* fps60-r3 DIAGNOSTIC (never for a merge): kern.hakios.sbpv bit 4 = no NIR loop unrolling (shader code size test). */
++static unsigned
++sb_bifrost_knob(void)
++{
++   static int done;
++   static unsigned v;
++   if (!done) {
++      int k = 0;
++      size_t n = sizeof(k);
++      v = sysctlbyname("kern.hakios.sbpv", &k, &n, NULL, 0) == 0 ? (unsigned)k : 0;
++      done = 1;
++   }
++   return v;
++}
++#endif
+ #include "panfrost/compiler/pan_nir.h"
+ #include "util/perf/cpu_trace.h"
+ 
+@@ -265,6 +282,9 @@
+             nir_opt_if_optimize_phi_true_false | nir_opt_if_avoid_64bit_phis);
+ 
+       NIR_PASS(progress, nir, nir_opt_phi_to_bool);
++#ifdef __APPLE__
++      if (!(sb_bifrost_knob() & 4))
++#endif
+       NIR_PASS(progress, nir, nir_opt_loop_unroll);
+       NIR_PASS(progress, nir, nir_opt_remove_phis);
+       NIR_PASS(progress, nir, nir_opt_undef);
 diff -ru a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c
---- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c	2026-11-28 21:54:16
-+++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c	2026-11-28 21:54:16
+--- a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c	2026-11-29 19:39:19
++++ b/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c	2026-11-29 19:39:19
 @@ -21,6 +21,29 @@
  #include "panvk_cmd_meta.h"
  #include "panvk_cmd_precomp.h"
@@ -84,9 +123,42 @@ diff -ru a/src/panfrost/vulkan/jm/panvk_vX_cmd_draw.c b/src/panfrost/vulkan/jm/p
  
           bool writes_zs = writes_z || writes_s;
           bool zs_always_passes = ds_test_always_passes(cmdbuf);
+diff -ru a/src/panfrost/vulkan/panvk_physical_device.c b/src/panfrost/vulkan/panvk_physical_device.c
+--- a/src/panfrost/vulkan/panvk_physical_device.c	2026-11-29 19:39:19
++++ b/src/panfrost/vulkan/panvk_physical_device.c	2026-11-29 19:39:19
+@@ -14,6 +14,9 @@
+ #include <sys/stat.h>
+ 
+ #include "util/disk_cache.h"
++#ifdef __APPLE__
++#include <sys/sysctl.h>
++#endif
+ #include "util/os_misc.h"
+ #include "util/u_atomic.h"
+ #include "git_sha1.h"
+@@ -163,6 +166,19 @@
+ 
+    STATIC_ASSERT(VK_UUID_SIZE <= BLAKE3_KEY_LEN);
+    memcpy(device->cache_uuid, blake3, VK_UUID_SIZE);
++#ifdef __APPLE__
++   /* fps60-r3 DIAGNOSTIC (never for a merge): the rebuilt dylib keeps the shipped LC_UUID, so the bridge's on-disk
++    * VkPipelineCache (compiled by the shipped PanVK) was reused and compile-time knobs never reached CoreAnimation's
++    * shaders. A cache UUID of its own per kern.hakios.sbpv value makes every knob boot compile afresh. */
++   {
++      int k = 0;
++      size_t n = sizeof(k);
++      if (sysctlbyname("kern.hakios.sbpv", &k, &n, NULL, 0) != 0)
++         k = 0xff;
++      device->cache_uuid[15] ^= 0xa5;
++      device->cache_uuid[14] ^= (unsigned char)k;
++   }
++#endif
+ 
+ #ifdef ENABLE_SHADER_CACHE
+    char renderer[25];
 diff -ru a/src/panfrost/vulkan/panvk_shader.h b/src/panfrost/vulkan/panvk_shader.h
---- a/src/panfrost/vulkan/panvk_shader.h	2026-11-28 21:54:16
-+++ b/src/panfrost/vulkan/panvk_shader.h	2026-11-28 21:54:16
+--- a/src/panfrost/vulkan/panvk_shader.h	2026-11-29 19:39:19
++++ b/src/panfrost/vulkan/panvk_shader.h	2026-11-29 19:39:19
 @@ -405,6 +405,7 @@
     bool own_bin;
  
@@ -96,9 +168,9 @@ diff -ru a/src/panfrost/vulkan/panvk_shader.h b/src/panfrost/vulkan/panvk_shader
  #if PAN_ARCH < 9
     struct panvk_priv_mem rsd;
 diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_shader.c
---- a/src/panfrost/vulkan/panvk_vX_shader.c	2026-11-28 21:54:16
-+++ b/src/panfrost/vulkan/panvk_vX_shader.c	2026-11-28 21:54:16
-@@ -53,6 +53,33 @@
+--- a/src/panfrost/vulkan/panvk_vX_shader.c	2026-11-29 19:39:19
++++ b/src/panfrost/vulkan/panvk_vX_shader.c	2026-11-29 19:39:19
+@@ -53,6 +53,30 @@
  #include "vk_pipeline_layout.h"
  #include "vk_shader.h"
  #include "vk_util.h"
@@ -114,16 +186,13 @@ diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_
 +   static int done;
 +   static unsigned v;
 +   if (!done) {
-+      char ba[1024];
-+      size_t n = sizeof(ba) - 1;
-+      memset(ba, 0, sizeof(ba));
-+      if (sysctlbyname("kern.bootargs", ba, &n, NULL, 0) == 0) {
-+         const char *q = strstr(ba, "sbpv=");
-+         if (q)
-+            v = (unsigned)strtoul(q + 5, NULL, 0);
-+      } else {
++      /* r3: kern.bootargs is not readable from the clients; the kernel exposes the boot-arg as kern.hakios.sbpv */
++      int k = 0;
++      size_t n = sizeof(k);
++      if (sysctlbyname("kern.hakios.sbpv", &k, &n, NULL, 0) == 0)
++         v = (unsigned)k;
++      else
 +         v = 0x80000000u;
-+      }
 +      done = 1;
 +   }
 +   return v;
@@ -132,7 +201,7 @@ diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_
  
  #define FAU_WORD_COUNT 64
  
-@@ -1023,6 +1050,13 @@
+@@ -1023,6 +1047,13 @@
      * promoted constants. */
     input.fau.reserved = shader->fau.total_count * 2;
     input.fau.promote_immediates = true;
@@ -146,7 +215,7 @@ diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_
  
  #ifdef __APPLE__
     /* Starbite: one of macOS WindowServer's pipelines is so large that Bifrost's register
-@@ -1078,6 +1112,17 @@
+@@ -1078,6 +1109,17 @@
     }
  #endif
  
@@ -164,7 +233,7 @@ diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_
     /* Propagate potential additional FAU values into the panvk info struct. */
     /* FAU consts are pushed as 32bit values, but total_count is for 64bit
      * ones. */
-@@ -1207,6 +1252,54 @@
+@@ -1207,6 +1249,54 @@
  }
  #endif
  
@@ -219,7 +288,7 @@ diff -ru a/src/panfrost/vulkan/panvk_vX_shader.c b/src/panfrost/vulkan/panvk_vX_
  static VkResult
  panvk_shader_upload(struct panvk_device *dev,
                      struct panvk_shader_variant *shader,
-@@ -1227,6 +1320,10 @@
+@@ -1227,6 +1317,10 @@
        &dev->mempools.exec, shader->bin_ptr, shader->bin_size, 128);
     if (!panvk_priv_mem_check_alloc(shader->code_mem))
        return panvk_error(dev, VK_ERROR_OUT_OF_DEVICE_MEMORY);
