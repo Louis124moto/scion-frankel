@@ -19,6 +19,7 @@
 @interface NBTexture () {
 @public
  NmbTexture *_handle;               // (the handle property's)
+ NBBuffer *_lazyBuffer;             // the surface's import, made again over (the buffer property is nil for a texture over a surface)
  BOOL _lazySurface;                 // made again at a binding; NO once pinned
  unsigned _lazyUses;                // command buffers in flight that bind it
  NmbTextureDescriptor _lazyRequest;
@@ -30,7 +31,7 @@
 - (NmbTexture *)handleForUseIn:(NSMutableSet *)lazyTextures;
 - (NmbTexture *)lazyPin;
 - (void)lazyForget;
-- (void)lazyAdopt:(const NmbTextureDescriptor &)request plane:(const NmbSurfacePlane &)plane;
+- (void)lazyAdopt:(const NmbTextureDescriptor &)request plane:(const NmbSurfacePlane &)plane buffer:(NBBuffer *)buffer;
 + (void)lazySurfacesDone:(NSArray *)textures;
 @end
 static std::mutex gLazyLock;
@@ -53,7 +54,7 @@ static bool lazySurfaceOff() {
 - (NmbTexture *)lazyMake {
  NmbSurfacePlane sp=_lazyPlane;sp.matrix=_lazyMatrix[0]?_lazyMatrix:nullptr;
  NmbTextureDescriptor req=_lazyRequest;
- NmbTexture *h=nmb_texture_new_iosurface(self.buffer.handle,&req,&sp);
+ NmbTexture *h=nmb_texture_new_iosurface(_lazyBuffer.handle,&req,&sp);
  if(!h)NBLOG(@"native-metal: converted surface texture (fmt %u) not made again: %@",(unsigned)req.format,lastError());
  return h;
 }
@@ -113,11 +114,11 @@ static bool lazySurfaceOff() {
  for(NmbTexture *h:doomed)nmb_texture_release(h);
 }
 // At creation over a surface: a converted texture, read only, becomes lazy (its first runtime texture idle until bound).
-- (void)lazyAdopt:(const NmbTextureDescriptor &)request plane:(const NmbSurfacePlane &)plane {
- if(lazySurfaceOff() || !_handle || !lazyYCbCrFormat(request.format) || plane.has_ycbcr==false ||
+- (void)lazyAdopt:(const NmbTextureDescriptor &)request plane:(const NmbSurfacePlane &)plane buffer:(NBBuffer *)buffer {
+ if(lazySurfaceOff() || !_handle || !buffer.handle || !lazyYCbCrFormat(request.format) || plane.has_ycbcr==false ||
     (request.usage&~(uint64_t)(MTLTextureUsageShaderRead|MTLTextureUsagePixelFormatView)))return;
  std::lock_guard<std::mutex> lock(gLazyLock);
- _lazyRequest=request;_lazyPlane=plane;_lazyPlane.matrix=nullptr;
+ _lazyBuffer=buffer;_lazyRequest=request;_lazyPlane=plane;_lazyPlane.matrix=nullptr;
  _lazyMatrix[0]=0;if(plane.matrix)strlcpy(_lazyMatrix,plane.matrix,sizeof _lazyMatrix);
  _lazySurface=YES;_lazyUses=0;gLazyHeld++;gLazyIdle.push_back(self);
 }

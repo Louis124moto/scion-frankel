@@ -2271,7 +2271,7 @@ static uint64_t askAnswer(SEL cmd,NSUInteger arg);
  if(!handle){NBLOG(@"native-metal: texture over iosurface (plane %lu/%lu fmt %u ostype 0x%x) refused: %@",(unsigned long)plane,(unsigned long)planeCount,(unsigned)descriptor.format,(unsigned)IOSurfaceGetPixelFormat(surface),lastError());return nil;}
  NBTexture *texture=[NBTexture new];texture.handle=handle;nmb_texture_describe(handle,&descriptor);texture.descriptor=descriptor;
  texture.buffer=buffer;texture.offset=(NSUInteger)offset;texture.rowBytes=(NSUInteger)rowBytes;
- texture.surface=(IOSurfaceRef)CFRetain(surface);texture.surfacePlane=plane;[texture lazyAdopt:request plane:sp];
+ texture.surface=(IOSurfaceRef)CFRetain(surface);texture.surfacePlane=plane;[texture lazyAdopt:request plane:sp buffer:buffer];
  if(sweetYCbCrFormat(descriptor.format))sweetYCbCrMade(descriptor.format,surface,plane);
  return (id<MTLTexture>)texture;
 }
