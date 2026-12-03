@@ -29,13 +29,18 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [x] Verify the pinned XNU source contains the FRANKEL port history by commit ancestry. A clean local `apply-series.sh` and compile are still required.
 - [x] Verify that the device and SoC repository revisions in the manifest are available and contain the expected Pixel config, shim, QEMU tests, and audit scripts.
 
-## Phase 2 — build and emulation
+## Phase 2 — iOS 16.5 first, Pixel 10 port
 
-- [ ] Build the open/QEMU kernel path and run the SoC shim's QEMU tests.
-- [ ] Prove and implement the Linux-native iOS 27 FRANKEL kernel build. Initial source audit found that `xnu-build.sh` and `xnu-deps/setup.sh` already support Linux and later XNU base `xnu-12377` using Theos cctools plus an iPhoneOS SDK; the current `ios-27` profile bypasses that path for `dxb-ios`, whose `dxb_env()` hard-rejects non-Darwin. Validate the Linux path against the exact iOS-target flags, CoreEntitlements staging, Firehose library and FRANKEL machine config before switching builders.
-- [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are now wired into CI but still need a successful run.
-- [ ] Reproduce the documented QEMU boot to `launchd` and the read-only-root stop at `mount-phase-1`; preserve logs and distinguish expected limitations from regressions.
-- [ ] Add automated tests for any FRANKEL-specific invariants that are currently only documented, without duplicating existing checks.
+**Primary milestone:** make the first bare-metal Pixel 10 port target iOS 16.5, using the older XNU 8796.121.2 base and the existing Linux/Theos build chain. This is a feasibility-first strategy, not an assumption that the port is already easier: the current `ios-16.5` profile targets `BCM2837`, and the Pixel 10 FRANKEL machine configuration currently lives in the later XNU 12377/iOS 27 line. A backward port of the required Frankel platform code, SoC glue and drivers must be evaluated and implemented before calling this target real.
+
+- [ ] Run the existing `xnu-linux.yml` workflow and establish a clean, reproducible Linux iOS 16.5 baseline build. Its current output is `mach.development.bcm2837`, not a Pixel 10 kernel; treat it only as proof of the older Linux build pipeline.
+- [ ] Map the FRANKEL-specific XNU 12377 changes (machine config, platform startup, interrupt controller, timer, memory map, UART/console, FDT/ACPI assumptions and shim interfaces) against XNU 8796. Identify which pieces can be backported and which depend on newer XNU APIs.
+- [ ] Create an iOS 16.5 FRANKEL machine configuration and port the minimum Tensor G5/Pixel 10 bring-up path. Do not copy the S9/BCM2837 target configuration as if it were compatible.
+- [ ] Validate the iOS 16.5 Frankel build on Linux, first with compile/link checks and then QEMU where the hardware model permits. QEMU success is not physical-device proof.
+- [ ] Keep the existing iOS 27 FRANKEL path intact as a reference and regression baseline while developing iOS 16.5. Do not replace or delete it.
+- [ ] Once iOS 16.5 Frankel reaches a verified milestone, evaluate forward-porting the stable Pixel 10 platform work to iOS 27. This is conditional on API compatibility and available build inputs; do not promise a successful forward port in advance.
+- [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are wired into `check.yml` but still need a successful CI run.
+- [ ] Add automated tests for FRANKEL-specific invariants without duplicating existing checks.
 
 ## Phase 3 — safe first physical boot (RAM only)
 
@@ -67,7 +72,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 
 ## Current blockers / required inputs
 
-1. **Build host:** the current `dxb-ios` entry point requires macOS/Xcode/KDK, but this repository already contains a Linux XNU build toolchain (`xnu-build.sh`, `xnu-env.sh`, `xnu-deps/setup.sh`) for the later `xnu-12377` base. The exact iOS 27 FRANKEL configuration has not yet been proven through it; validate the SDK level, KDK-only headers, Firehose library and iOS-target link before changing the profile builder.
+1. **Build host / target split:** the existing `xnu-linux.yml` workflow uses Linux + Theos + the iPhoneOS 16.5 SDK, but currently compiles `BCM2837`; it is not a Pixel 10 build. The current Frankel device configuration is in the later XNU 12377/iOS 27 line. The key engineering risk is whether the FRANKEL platform port can be backported to XNU 8796.121.2 without depending on newer XNU interfaces.
 2. **Apple build inputs:** the documented iOS 27 root build requires the user's own matching iPhone 11 IPSW and the corresponding local build environment. These files must not be uploaded or committed.
 3. **Hardware validation:** QEMU cannot prove ABL state, real-core errata, panel frame triggering, SMMU behavior, or UFS host state. Those require logs from the Pixel 10.
 4. **Repository separation:** the common kernel fork is this repository; the Pixel-specific device and Tensor G5 SoC sources are separate repositories named in `devices/manifest.conf`. Changes to those repositories cannot be committed from this fork unless their own writable forks are available.
@@ -77,4 +82,5 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 
 - 2026-12-03: inspected `main`, the latest Claude-authored commit, the Pixel 10 port notes, the `ios-27` profile, the manifest, the pinned device repository, and the Linux CI workflow. No code or phone state changed.
 - 2026-12-03: narrowed the product target to Pixel 10 only. Other device implementations remain reference material, not compatibility requirements. User has Linux and Windows but no Mac; Linux-native build feasibility is now a priority.
-- 2026-12-03: audited the existing XNU build infrastructure. `xnu-build.sh`/`xnu-deps/setup.sh` already contain Linux support for the xnu-12377 base; `tools/ios27/dxb-common.sh:dxb_env()` is the immediate macOS-only gate. No builder switch made yet because the FRANKEL iOS-target link and CoreEntitlements/SDK inputs still need validation.
+- 2026-12-03: audited the existing XNU build infrastructure. `xnu-build.sh`/`xnu-deps/setup.sh` support Linux for the iOS 16.5/XNU 8796 baseline. The `xnu-linux.yml` workflow currently builds `BCM2837`, not Frankel. The Pixel 10 machine port is currently in XNU 12377/iOS 27, so an iOS 16.5 Frankel backport is a distinct engineering task. The iOS 27 path remains intact as a later forward-port target.
+- 2026-12-03: confirmed the GitHub Actions workflow files are present and active, but the Actions API still reports zero runs. The repository owner must enable Actions in the fork before push/manual workflow triggers can execute.
