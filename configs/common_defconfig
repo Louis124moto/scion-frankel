@@ -1398,7 +1398,7 @@ CONFIG_MODEM_AGAIN=y
 # CONFIG_SOC_SMEM is not set
 
 #
-# Cameras (41)
+# Cameras (42)
 #
 
 # the cameras (5 is what the README uses) [needs fw-camera/ from the phone]
@@ -1714,7 +1714,7 @@ CONFIG_MODEM_AGAIN=y
 # CONFIG_UFS_WRITE_GUID is not set
 
 #
-# User space (210)
+# User space (209)
 #
 
 # Star2's primary rear camera (S5K2L3): 2 powers it up at boot as its stream would, reads its ID and revision, powers ...
@@ -1908,11 +1908,11 @@ CONFIG_MODEM_AGAIN=y
 
 # the rear sensor's MIPI CCS test pattern (0x0600: 1 solid colour, 2 colour bars) for its picture
 # CONFIG_CAM_S9_REAR_TP is not set
+# the tele frames' Bayer order (default 1, GRBG: fimc-is-cis-3m3.c's GR_BG)
 
 # the rear frames turned half round for user space (default 0: the sensor flips itself)
 # CONFIG_CAM_S9_REAR_TURN is not set
 
-# the tele frames' Bayer order (default 1, GRBG: fimc-is-cis-3m3.c's GR_BG)
 # CONFIG_CAM_S9_TELE_BAYER is not set
 
 # the tele stream's first exposure in lines of 20.3 us (default 1000; its gain starts at 4x)
