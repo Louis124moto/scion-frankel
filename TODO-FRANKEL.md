@@ -18,6 +18,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [ ] Run the repository's complete CI checks from this fork. The workflow is active, but the Actions API currently reports no workflow runs after the TODO push.
 - [ ] Reproduce a clean FRANKEL build and QEMU boot from this fork.
 - [ ] Obtain a reproducible local build log and artifact hashes for the RAM-only probe images.
+- [x] Correct the Pixel 10 build notes with the repository-native command `MACHINE_CONFIG=FRANKEL OS_PROFILE=ios-27 JOBS=4 make kernel`; verified that `dxb-common.sh` honors the explicit machine override.
 
 ## Phase 1 — repository and dependency integrity
 
@@ -50,7 +51,8 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [ ] CPU: verify PSCI and core topology on real Tensor G5 cores; start conservatively and only enable cores supported by observed logs.
 - [ ] UFS: validate ABL hand-off and read-only I/O; preserve the write prohibition.
 - [ ] Touch: research and implement the FocalTech SPI / AOC shared-bus path from compatible, license-reviewed sources.
-- [ ] PowerVR: identify the exact DXT-48-1536 BVNC and a compatible open driver path. Mesa's Mali/PanVK work is not a substitute. Do not import code until its hardware match, license, kernel/userspace interface, and build feasibility are established.
+- [x] Identify the exact PowerVR target: DXT-48-1536, BVNC `71.2.2448.1212` (Volcanic). Mesa's published PVR support table does not list this BVNC; it is not a drop-in supported target. See [Mesa PVR support](https://docs.mesa3d.org/drivers/powervr.html) and [Imagination's open-source driver overview](https://developer.imaginationtech.com/solutions/open-source-gpu-driver/).
+- [ ] PowerVR: find a license-compatible implementation path for DXT. The public `TheAndersMadsen/ios-on-pixel-10` repo states that it has no repository-wide licence; its implementation must not be copied wholesale. Treat it as read-only technical reference only. Do not import code until each exact path's license, hardware match, kernel/userspace interface, and build feasibility are established.
 - [ ] Audio, battery, thermal, USB, Wi-Fi, Bluetooth, cellular: identify chips and firmware requirements from public sources; implement only after the earlier boot path is stable.
 - [ ] Update `device.conf` only when the corresponding feature has been observed on the Pixel 10 itself.
 
@@ -68,6 +70,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 2. **Apple build inputs:** the documented iOS 27 root build requires the user's own matching iPhone 11 IPSW and the corresponding local build environment. These files must not be uploaded or committed.
 3. **Hardware validation:** QEMU cannot prove ABL state, real-core errata, panel frame triggering, SMMU behavior, or UFS host state. Those require logs from the Pixel 10.
 4. **Repository separation:** the common kernel fork is this repository; the Pixel-specific device and Tensor G5 SoC sources are separate repositories named in `devices/manifest.conf`. Changes to those repositories cannot be committed from this fork unless their own writable forks are available.
+5. **GPU licensing/support:** the exact DXT BVNC is absent from Mesa's published PVR support list. The most relevant public Pixel 10 Pro implementation repository explicitly grants no repository-wide licence, so its code is not safe to import as-is.
 
 ## Work log
 
