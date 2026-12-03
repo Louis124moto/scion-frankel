@@ -1,7 +1,11 @@
+# iOS 16.5 Linux baseline build on GitHub's Ubuntu runners. This is a toolchain/baseline check,
+# NOT a Pixel 10 build: profiles/ios-16.5.conf currently selects BCM2837. The Frankel port
+# must be backported to XNU 8796 and given its own machine configuration before this workflow
+# can produce a Pixel 10 kernel. Keep this workflow as the reproducible Linux baseline.
 # Kernel build on GitHub's Linux runners: the same steps as README.md's "Building from source"
 # (xnu/apply.sh, xnu-deps/setup.sh, xnu-build.sh -k) on a clean Ubuntu machine.
 #
-# Output artifact "xnu-kernel": mach.development.bcm2837 (+ .unstripped), loader.efi built from
+# Output artifact "xnu-ios165-linux-baseline": mach.development.bcm2837 (+ .unstripped), loader.efi built from
 # xnuloader/, xnuloader/mkpayload.py, and SHA256SUMS.
 # The theos toolchain (cctools for Linux) and SDK are fetched here, at build time, and are never
 # committed; so is everything xnu-deps/setup.sh downloads.
@@ -97,6 +101,9 @@ jobs:
           K=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
           ls -la $K $K.unstripped
           mkdir -p out && cp $K $K.unstripped out/
+          echo "## iOS 16.5 Linux baseline (not Pixel 10 / Frankel)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Machine configuration: BCM2837 (baseline only)" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum out/* | tee out/BUILD-SHA256SUMS
 
       - name: A kernel linked with each other SoC's table (compile only; none of them has booted)
         run: |
@@ -143,6 +150,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: xnu-kernel
+          name: xnu-ios165-linux-baseline
           path: out/
           retention-days: 7
