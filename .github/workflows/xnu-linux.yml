@@ -137,69 +137,8 @@ jobs:
         run: |
           make frankel_defconfig
           test "$(python3 tools/os-profile.py get xnu_tag)" = "xnu-8796.121.2"
-          grep -q '^CONFIG_DEVICE="frankel"        # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
-        # CI fetches nothing of Apple's, so it builds with the placeholder (no Apple data). Under AVF
-        # avfboot loads the kernel and this loader is not used; here it is a compile check.
-        run: |
-          xnuloader/mkidentity.sh --placeholder
-          xnuloader/build.sh
-          cp xnuloader/loader.efi xnuloader/mkpayload.py out/
-          cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/
-          cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/
-          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
-          (cd out-frankel && sha256sum * > SHA256SUMS && cat SHA256SUMS)
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: xnu-build-log
-          path: |
-            build.log
-            device-compile-starlte.log
-            frankel-build.log
-            frankel-qemu.log
-            xnu-deps/*.log
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xnu-ios165-linux-baseline
-          path: out/
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: xnu-ios165-frankel-qemu
-          path: out-frankel/
-          if-no-files-found: ignore
-          retention-days: 7
- .config
-          grep -q '^CONFIG_SOC="lga"        # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
-        # CI fetches nothing of Apple's, so it builds with the placeholder (no Apple data). Under AVF
-        # avfboot loads the kernel and this loader is not used; here it is a compile check.
-        run: |
-          xnuloader/mkidentity.sh --placeholder
-          xnuloader/build.sh
-          cp xnuloader/loader.efi xnuloader/mkpayload.py out/
-          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: xnu-build-log
-          path: |
-            build.log
-            device-compile-starlte.log
-            xnu-deps/*.log
-          retention-days: 7
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xnu-ios165-linux-baseline
-          path: out/
-          retention-days: 7
- .config
+          grep -q '^CONFIG_DEVICE="frankel"$' .config
+          grep -q '^CONFIG_SOC="lga"$' .config
           python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --args "$(python3 tools/hakios-config.py args)"
           make frankel_ufs_defconfig
           python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --ufs-ro . \
@@ -238,7 +177,10 @@ jobs:
           xnuloader/mkidentity.sh --placeholder
           xnuloader/build.sh
           cp xnuloader/loader.efi xnuloader/mkpayload.py out/
+          cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/
+          cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          (cd out-frankel && sha256sum * > SHA256SUMS && cat SHA256SUMS)
 
       - uses: actions/upload-artifact@v4
         if: always()
@@ -247,6 +189,8 @@ jobs:
           path: |
             build.log
             device-compile-starlte.log
+            frankel-build.log
+            frankel-qemu.log
             xnu-deps/*.log
           retention-days: 7
 
@@ -254,4 +198,11 @@ jobs:
         with:
           name: xnu-ios165-linux-baseline
           path: out/
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-ios165-frankel-qemu
+          path: out-frankel/
+          if-no-files-found: ignore
           retention-days: 7
