@@ -1,5 +1,5 @@
 # Dedicated Linux build and QEMU validation for Pixel 10 (Frankel / Tensor G5).
-# This uses the pinned device and SoC repositories, XNU 8796.121.2 (iOS 16.5), and a minimal RAM userland.
+# Frankel is selected by its device defconfig; XNU 8796.121.2 uses the ios-16.5 profile's supported machine config.
 # It does not use an iOS IPSW, reach SpringBoard, or test the physical phone.
 name: xnu-frankel-linux
 
@@ -93,6 +93,7 @@ jobs:
         run: |
           make frankel_defconfig
           test "$(python3 tools/os-profile.py get xnu_tag)" = "xnu-8796.121.2"
+          test "$(python3 tools/os-profile.py get machine)" = "BCM2837"
           grep -q '^CONFIG_DEVICE="frankel"$' .config
           grep -q '^CONFIG_SOC="lga"$' .config
           python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --args "$(python3 tools/hakios-config.py args)"
@@ -107,14 +108,23 @@ jobs:
           make -C socs/lga/shim test
           make -C socs/lga/shim
 
-      - name: Build the Frankel kernel for XNU 8796.121.2
+      - name: Build the Frankel defconfig with the supported XNU 8796 machine target
         run: |
-          MACHINE=FRANKEL KERNEL_LOG=frankel-build.log tools/make-kernel.sh -j"$(nproc)"
-          K=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_FRANKEL/mach.development.frankel
+          KERNEL_LOG=frankel-build.log tools/make-kernel.sh -j"$(nproc)"
+          K=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837
           test -s "$K"
           test -s "$K.unstripped"
           mkdir -p out-frankel
           cp "$K" "$K.unstripped" hakios-kernel out-frankel/
+          cat > out-frankel/BUILD-INFO.txt <<'EOF'
+          Device defconfig: frankel_defconfig
+          SoC: lga (Tensor G5)
+          OS profile: ios-16.5 / XNU 8796.121.2
+          XNU machine config: BCM2837 (the ios-16.5 profile's supported config; not a BCM2837 hardware test)
+          Runtime platform: platform_frankel selected by the loader from the device-tree compatible
+          QEMU test: qemu-lga with userland/hello as a minimal RAM root
+          This does not demonstrate SpringBoard or physical Pixel 10 boot.
+          EOF
           (cd out-frankel && sha256sum * > KERNEL-SHA256SUMS)
 
       - name: Build the loader and minimal RAM userland
@@ -130,7 +140,7 @@ jobs:
           grep -q 'CurrentEL=1' frankel-qemu.log
           grep -q 'Hello from user space on Darwin!' frankel-qemu.log
           echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
-          echo "Built with MACHINE=FRANKEL on XNU 8796.121.2; QEMU reached the minimal RAM user process. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+          echo "Built the Frankel device defconfig on XNU 8796.121.2 using the ios-16.5 profile's supported BCM2837 machine config; QEMU reached the minimal RAM user process. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Prepare and hash artifacts
         if: always()
