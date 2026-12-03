@@ -1,7 +1,6 @@
-# iOS 16.5 Linux baseline build on GitHub's Ubuntu runners. This is a toolchain/baseline check,
-# NOT a Pixel 10 build: profiles/ios-16.5.conf currently selects BCM2837. The Frankel port
-# must be backported to XNU 8796 and given its own machine configuration before this workflow
-# can produce a Pixel 10 kernel. Keep this workflow as the reproducible Linux baseline.
+# iOS 16.5 Linux builds on GitHub's Ubuntu runners: BCM2837 baseline plus the Pixel 10 Frankel target.
+# The BCM2837 artifact remains explicitly labelled as a baseline; the Frankel job selects the
+# existing Pixel 10 device config and overrides the profile's default machine explicitly.
 # Kernel build on GitHub's Linux runners: the same steps as README.md's "Building from source"
 # (xnu/apply.sh, xnu-deps/setup.sh, xnu-build.sh -k) on a clean Ubuntu machine.
 #
@@ -19,8 +18,9 @@ on:
   pull_request:
 
 concurrency:
-  group: xnu-${{ github.ref }}
-  cancel-in-progress: true
+  group: xnu-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  # A docs/config push must not kill a long manual kernel build. New pending runs replace older pending runs.
+  cancel-in-progress: false
 
 env:
   THEOS: ${{ github.workspace }}/../theos
@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends build-essential git curl clang lld \
-            python3 perl xz-utils flex bison m4 autoconf automake libtool-bin uuid-dev llvm
+            python3 perl xz-utils flex bison m4 autoconf automake libtool-bin uuid-dev llvm qemu-system-arm device-tree-compiler
           clang --version | head -1
           ls -la /usr/bin/dsymutil   # the kernel build runs it (xnu-deps/host/bin/xcrun -find)
 
@@ -127,6 +127,108 @@ jobs:
             tail -15 device-compile-starlte.log
             exit 1
           fi
+
+      - name: Sync the pinned Pixel 10 and Tensor G5 repositories
+        run: |
+          python3 tools/hakios-device.py sync frankel lga
+          python3 tools/hakios-device.py check frankel lga
+
+      - name: Pixel 10 iOS 16.5 configuration and read-only UFS audit
+        run: |
+          make frankel_defconfig
+          test "$(python3 tools/os-profile.py get xnu_tag)" = "xnu-8796.121.2"
+          grep -q '^CONFIG_DEVICE="frankel"        # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
+        # CI fetches nothing of Apple's, so it builds with the placeholder (no Apple data). Under AVF
+        # avfboot loads the kernel and this loader is not used; here it is a compile check.
+        run: |
+          xnuloader/mkidentity.sh --placeholder
+          xnuloader/build.sh
+          cp xnuloader/loader.efi xnuloader/mkpayload.py out/
+          cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/
+          cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/
+          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+          (cd out-frankel && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-build-log
+          path: |
+            build.log
+            device-compile-starlte.log
+            frankel-build.log
+            frankel-qemu.log
+            xnu-deps/*.log
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xnu-ios165-linux-baseline
+          path: out/
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-ios165-frankel-qemu
+          path: out-frankel/
+          if-no-files-found: ignore
+          retention-days: 7
+ .config
+          grep -q '^CONFIG_SOC="lga"        # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
+        # CI fetches nothing of Apple's, so it builds with the placeholder (no Apple data). Under AVF
+        # avfboot loads the kernel and this loader is not used; here it is a compile check.
+        run: |
+          xnuloader/mkidentity.sh --placeholder
+          xnuloader/build.sh
+          cp xnuloader/loader.efi xnuloader/mkpayload.py out/
+          (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-build-log
+          path: |
+            build.log
+            device-compile-starlte.log
+            xnu-deps/*.log
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xnu-ios165-linux-baseline
+          path: out/
+          retention-days: 7
+ .config
+          python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --args "$(python3 tools/hakios-config.py args)"
+          make frankel_ufs_defconfig
+          python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --ufs-ro . \
+            --args "ufs_native=4 ufs_native_soc=lga ufs_native_ro=1 ufs_native_step=1"
+          make frankel_defconfig
+
+      - name: Pixel 10 Tensor G5 shim - audit, FDT tests and ARM64 build
+        run: |
+          make -C socs/lga/shim audit-test
+          make -C socs/lga/shim test
+          make -C socs/lga/shim
+
+      - name: Pixel 10 Frankel kernel on the iOS 16.5 XNU base
+        run: |
+          MACHINE=FRANKEL KERNEL_LOG=frankel-build.log tools/make-kernel.sh -j"$(nproc)"
+          K=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_FRANKEL/mach.development.frankel
+          test -s "$K"
+          test -s "$K.unstripped"
+          mkdir -p out-frankel
+          cp "$K" "$K.unstripped" hakios-kernel out-frankel/
+          (cd out-frankel && sha256sum * > KERNEL-SHA256SUMS && cat KERNEL-SHA256SUMS)
+
+      - name: Pixel 10 QEMU boot - shim, loader, XNU and minimal RAM user space
+        run: |
+          make hello
+          ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=10 > frankel-qemu.log 2>&1 || true
+          cat frankel-qemu.log
+          grep -q 'CurrentEL=1' frankel-qemu.log
+          grep -q 'Hello from user space on Darwin!' frankel-qemu.log
 
       - name: Loader (xnuloader/build.sh)
         # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
