@@ -50,6 +50,10 @@ jobs:
         run: python3 tools/provenance-test.py
       - name: A run sends only the soc_* values that differ from the kernel's defaults
         run: bash tools/soc-only-changes-test.sh
+      - name: Diagnose generated common defconfig drift
+        run: |
+          python3 tools/hakios-config.py listing common -o /tmp/common_defconfig
+          diff -u configs/common_defconfig /tmp/common_defconfig || true
       - name: Configurations - defconfigs, fragments, the arguments made from them
         run: python3 tools/hakios-config-test.py
       - name: The EFI system partition tree is laid out as the loader looks for it
