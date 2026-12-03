@@ -1473,7 +1473,6 @@ CONFIG_MODEM_AGAIN=y
 # the risky reads too, for the log: CMU_ISPPRE's whole Q-channel sweep with each DBG_NFO (+0x4000)
 # CONFIG_CAM_S9_PROBE is not set
 
-
 # the rear frames turned half round for user space (default 0: the sensor flips itself)
 # CONFIG_CAM_S9_REAR_TURN is not set
 
@@ -1912,6 +1911,7 @@ CONFIG_MODEM_AGAIN=y
 
 # the rear sensor's MIPI CCS test pattern (0x0600: 1 solid colour, 2 colour bars) for its picture
 # CONFIG_CAM_S9_REAR_TP is not set
+
 # the tele frames' Bayer order (default 1, GRBG: fimc-is-cis-3m3.c's GR_BG)
 # CONFIG_CAM_S9_TELE_BAYER is not set
 
