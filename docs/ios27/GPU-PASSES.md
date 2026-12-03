@@ -99,3 +99,74 @@ So (I):
   `sweetfb_trace_go` (one line in `sweet_fb_trace_go_sysctl`). Shader statistics: `BIFROST_MESA_DEBUG=shaderdb` in
   `mtl2-env` and backboardd's stderr reopened to a file (Mesa prints them to stderr); they print only at a compile, so only a
   cold cache shows them all (see Heat).
+
+## 5. The Mali's own counters (28 November, phone 2, current main)
+
+Fork kernel `scion/xnu-12377` f2f59dd (current main) with the counter diagnostic `sgu_pc=S` (Scion-Project/xnu#73, off by default:
+the G72's hardware counters sampled after every app chain with the GPU idle, fragment chains summed by run time; decoded by
+`tools/ios27/perf/gpu-counters.py` with Arm's G72 layout). Owner's root; seven minutes after SpringBoard; the console flicks of
+`kx2.sh` (sgu_pc armed 4 s into each round, 3 rounds per setting). M = measured, I = inferred.
+
+**Baseline the same day (M, current main, owner's root, no counters):** flicks 28.0 fps on the 5-s-window yardstick
+(26.7 29.1 28.7 27.5), Settings list 21.5, open/close 13.9; 33.1 frames a second in motion (presents p50 33.0 ms, in refreshes
+1:84 2:316 3:23).
+
+### What one long pass does (M, 216 chains of >= 8 ms, mean 11.8 ms; the medium ones: 151 of 4-8 ms, mean 5.2 ms)
+
+| Per pass | Long (e12-like) | Medium (e14-like) |
+|---|---|---|
+| pixels shaded (quads x 4) | 4.5 Mpx = 3.2 x the 1.41 Mpx drawable | 2.7 Mpx |
+| tiles | 5,579 (16x16) | 5,574 |
+| fragment-active core-cycles per 2x2 quad | 102 | 68 |
+| instructions issued per quad | 60 | 40 |
+| cycles with no warp ready to issue, per quad | 26 | 18 |
+| texture instructions / L2 texture read beats per quad | 4.2 / 0.69 (0.46 external) | 4.1 / 0.79 |
+| load/store reads per quad (L1 hits: 0.01 beats) | 4.6 | 3.0 |
+| varying instructions per quad | 0.9 | 0.8 |
+| **"other" L2 read beats per quad** (Arm: any unit not named: instruction and descriptor fetches) | **9.8 (157 B)** | **7.4** |
+| L2 read lookups (slice 0 of 4) | 751 k | 363 k |
+
+So (I): the cores are busy for the whole pass (18 cores x 11.8 ms = the fragment-active cycles), shading 3.2 layers a pixel at
+about 100 cycles a quad. The arithmetic is not the limit (60 instructions over three execution engines is 20 cycles), texture
+and load/store traffic is small and mostly hits L1; the largest traffic by far is **"other" reads from L2: about 32 KB per
+16x16 tile, 180 MB a pass**, with a quarter of the cycles starved of ready warps. That fits the shader cores refetching
+instructions (and draw descriptors) for every tile: each tile walks ~30-60 draws of about a dozen different pipelines, and
+backboardd's shader binaries average 6.4 KB (51 unique of the first 64 uploads, 324 KB).
+
+### Tried on the phone, same boot, against the same boot's baseline (M; diagnostic knobs, pictures not checked)
+
+| Change | Long pass | Medium |
+|---|---|---|
+| none (K0, two boots) | 11.75 / 12.34 ms | 5.18 ms |
+| forward pixel kill forced on wherever the shader can and reads no destination (PanVK, ignoring the unwritten colors and rasterization order) | 12.03 | 5.16 |
+| every fragment texture replaced by a 4x4 one (frontend) | 11.19 (-5 %) | 5.91 |
+| only linear textures (over a buffer or IOSurface, or shared) replaced | 11.34 | 6.07 |
+| identical shader binaries pointed at one copy (PanVK) | 12.30 (vs 12.34) | - |
+
+- **Forward pixel kill is not the lever** (M): forced on, nothing changes. It is off in these passes for two reasons besides
+  rasterization order: color 2 is bound and never written (`rt_mask & ~rt_written`), and almost every draw blends (reads its
+  destination). QUAD_FPK_KILLER stays at 0.3-0.6 a quad.
+- **Textures are not the lever** (M): -5 % with no texture data at all.
+- **Duplicate shader code is not it** (M): nearly every binary is unique already.
+- **Bigger tiles are impossible** (code): Mesa caps Bifrost (v7) tiles at 16x16 (`pan_max_effective_tile_size`), whatever the
+  bytes a pixel (with only BGRA8 it would still be 16x16). Suspect (2) of section 2 is closed.
+- **Shared rasterization-order reads** were not separately measurable (no runtime switch for a compiled `LD_TILE`); the draws that
+  fetch (`*_Isrc`) were the cheapest per draw in section 2, so they are unlikely to be the bulk.
+
+### What is left for 60 (I)
+
+The heavy frame needs its ~18 ms of the two passes under ~10 ms. With 3.2 layers a pixel fixed by CoreAnimation, the per-quad
+cost has to halve. The counters point at instruction/descriptor fetch per tile, so the next measurements are: (a) the size of
+each fragment binary in the two passes (shaderdb names + sizes; the `_Ialp`/`Bvcm` icon shaders and the glass shaders are the
+most expensive per draw) and what makes them large (metal2vulkan's lowering, the input-attachment fallback paths PanVK emits for
+every fetch, fp32 where Metal says half); (b) a build that shrinks them (constant-folded attachment targets for fixed passes,
+mediump), measured with these counters (the "other" beats per quad must fall) and checked pixel-exact; (c) the G72's descriptor
+traffic per draw per tile. The light 30-a-second frames are SpringBoard's choice (PACING.md) and stay.
+
+### Safety notes from this run
+
+- The first counter build hung two fragment chains (2 s each, GPU reset, recovered): the dump address register moves on by one
+  dump (33 x 256 B) after every sample, so later dumps landed in the present's tiler heap; the GPU present then fell back to
+  the CPU copy until reboot. The kernel now sets the address before every sample, and issues counter commands only with the GPU
+  idle (nothing at a chain's start).
+- First boots after a root push reached 82 C (to TWRP at 80 C, cooled to 34 C, the second boot peaked at 77 C).
