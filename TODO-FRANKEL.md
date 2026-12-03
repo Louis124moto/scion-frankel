@@ -1,6 +1,6 @@
 # Pixel 10 (frankel) port — engineering TODO
 
-**Scope:** bring up Scion's bare-metal XNU path on the Google Pixel 10 (Tensor G5 / `lga`).
+**Scope:** bring up Scion's bare-metal XNU path exclusively on the Google Pixel 10 (Tensor G5 / `lga`). Other device trees, drivers, configs and tests are retained as read-only engineering references; they are not compatibility targets and must not constrain the Frankel design.
 **Working branch:** `main` only.
 **Baseline inspected:** `8accc9ca1095c0b8cae5fc41e2b40e08a94bf51a` (2026-12-03).
 **Safety boundary:** no partition writes, no flashing, no bootloader changes, no userdata modification. First physical tests must use the audited RAM-only `fastboot boot` images. The Pixel 10 bootloader is already unlocked; do not run an unlock command.
@@ -32,7 +32,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 ## Phase 2 — build and emulation
 
 - [ ] Build the open/QEMU kernel path and run the SoC shim's QEMU tests.
-- [ ] Build the iOS 27 FRANKEL kernel with the documented Xcode + Kernel Debug Kit toolchain; verify the output is newly linked, not a stale artifact.
+- [ ] Determine and implement a reproducible Linux-native build path for the iOS 27 FRANKEL kernel. The current documented path uses Xcode + Kernel Debug Kit; do not assume it works on Linux until proven. If a required Apple-only component cannot be replaced legally and technically, isolate that exact blocker and keep all other build stages Linux-native.
 - [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are now wired into CI but still need a successful run.
 - [ ] Reproduce the documented QEMU boot to `launchd` and the read-only-root stop at `mount-phase-1`; preserve logs and distinguish expected limitations from regressions.
 - [ ] Add automated tests for any FRANKEL-specific invariants that are currently only documented, without duplicating existing checks.
@@ -62,12 +62,12 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [ ] Run all host tests and CI after each code change.
 - [ ] Record build inputs, toolchain versions, source SHAs, image hashes, and exact device logs.
 - [ ] Update the Pixel device documentation from evidence; keep `missing`, `partial`, and `works` accurate.
-- [ ] Keep the common S9 path byte-compatible where its architecture requires it; verify before/after builds rather than assuming.
+- [x] Drop cross-device compatibility as a product requirement. Keep S9 and other device code/tests available as reference material; avoid deleting or casually rewriting them, but Frankel-specific architecture and performance take priority.
 - [ ] Do not claim a native iOS home screen, GPU acceleration, touch, or storage support without a real-device result.
 
 ## Current blockers / required inputs
 
-1. **Build host:** the iOS 27 kernel build documented by the project requires macOS, Xcode, and Apple's Kernel Debug Kit. GitHub's current CI workflow is Linux-only and does not perform that build.
+1. **Build host:** the documented iOS 27 kernel build uses macOS, Xcode, and Apple's Kernel Debug Kit, but the available development machines are Linux and Windows. The next engineering task is to determine which parts can be built natively on Linux and replace Apple-only build tooling where legally and technically possible. Do not mark the kernel build complete until a clean Linux build proves it.
 2. **Apple build inputs:** the documented iOS 27 root build requires the user's own matching iPhone 11 IPSW and the corresponding local build environment. These files must not be uploaded or committed.
 3. **Hardware validation:** QEMU cannot prove ABL state, real-core errata, panel frame triggering, SMMU behavior, or UFS host state. Those require logs from the Pixel 10.
 4. **Repository separation:** the common kernel fork is this repository; the Pixel-specific device and Tensor G5 SoC sources are separate repositories named in `devices/manifest.conf`. Changes to those repositories cannot be committed from this fork unless their own writable forks are available.
@@ -76,3 +76,4 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 ## Work log
 
 - 2026-12-03: inspected `main`, the latest Claude-authored commit, the Pixel 10 port notes, the `ios-27` profile, the manifest, the pinned device repository, and the Linux CI workflow. No code or phone state changed.
+- 2026-12-03: narrowed the product target to Pixel 10 only. Other device implementations remain reference material, not compatibility requirements. User has Linux and Windows but no Mac; Linux-native build feasibility is now a priority blocker to investigate.
