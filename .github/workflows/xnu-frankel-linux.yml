@@ -59,7 +59,12 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends build-essential git curl clang lld \
             python3 perl xz-utils flex bison m4 autoconf automake libtool-bin uuid-dev llvm \
-            qemu-system-arm device-tree-compiler
+            qemu-system-arm device-tree-compiler ipxe-qemu
+          # Ubuntu ships QEMU's EFI virtio option ROM in ipxe-qemu, outside QEMU's
+          # default ROM search directory. Install the expected filename there.
+          test -r /usr/lib/ipxe/qemu/efi-virtio.rom
+          sudo install -D -m 0644 /usr/lib/ipxe/qemu/efi-virtio.rom /usr/share/qemu/efi-virtio.rom
+          test -r /usr/share/qemu/efi-virtio.rom
           clang --version | head -1
           ls -la /usr/bin/dsymutil
 
