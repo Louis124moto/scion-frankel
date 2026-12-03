@@ -135,9 +135,13 @@ jobs:
       - name: Prepare and hash artifacts
         if: always()
         run: |
-          cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/ 2>/dev/null || true
-          cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/ 2>/dev/null || true
-          if [ -d out-frankel ]; then (cd out-frankel && sha256sum * > SHA256SUMS); fi
+          mkdir -p out-frankel
+          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log; do
+            if [ -f "$f" ]; then cp "$f" out-frankel/; fi
+          done
+          if find out-frankel -maxdepth 1 -type f -print -quit | grep -q .; then
+            (cd out-frankel && sha256sum * > SHA256SUMS)
+          fi
 
       - uses: actions/upload-artifact@v4
         if: always()
