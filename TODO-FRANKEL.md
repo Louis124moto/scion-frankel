@@ -15,7 +15,8 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [x] The pinned Pixel device repository contains `frankel_defconfig`, `frankel_ufs_defconfig`, `mkimage.sh`, `audit-image.py`, and `FIRST-TEST.md`.
 - [x] The Pixel 10 notes explicitly mark bare-metal results as **built / QEMU-only / not run on a phone**.
 - [x] The latest main-branch commit was inspected. The newest PanVK fragment-footprint diagnostic is explicitly not in the build; preserve it and do not treat it as a Pixel PowerVR driver.
-- [ ] Run the repository's complete CI checks from this fork. The workflow is active, but the Actions API currently reports no workflow runs after the TODO push.
+- [ ] Run the repository's complete CI checks from this fork. The workflow is active and now supports manual dispatch, but the Actions API still reports no workflow runs; the fork owner may need to enable Actions.
+- [x] Add CI coverage for the Pixel 10 shim: source-write audit negative test, FDT host test, and ARM64 shim cross-build.
 - [ ] Reproduce a clean FRANKEL build and QEMU boot from this fork.
 - [ ] Obtain a reproducible local build log and artifact hashes for the RAM-only probe images.
 - [x] Correct the Pixel 10 build notes with the repository-native command `MACHINE_CONFIG=FRANKEL OS_PROFILE=ios-27 JOBS=4 make kernel`; verified that `dxb-common.sh` honors the explicit machine override.
@@ -32,7 +33,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 
 - [ ] Build the open/QEMU kernel path and run the SoC shim's QEMU tests.
 - [ ] Build the iOS 27 FRANKEL kernel with the documented Xcode + Kernel Debug Kit toolchain; verify the output is newly linked, not a stale artifact.
-- [ ] Run the existing iOS 27 tests, image-audit tests, shim audit, and any FRANKEL-specific checks.
+- [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are now wired into CI but still need a successful run.
 - [ ] Reproduce the documented QEMU boot to `launchd` and the read-only-root stop at `mount-phase-1`; preserve logs and distinguish expected limitations from regressions.
 - [ ] Add automated tests for any FRANKEL-specific invariants that are currently only documented, without duplicating existing checks.
 
