@@ -1,0 +1,159 @@
+# Dedicated Linux build and QEMU validation for Pixel 10 (Frankel / Tensor G5).
+# This uses the pinned device and SoC repositories, XNU 8796.121.2 (iOS 16.5), and a minimal RAM userland.
+# It does not use an iOS IPSW, reach SpringBoard, or test the physical phone.
+name: xnu-frankel-linux
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: xnu-frankel-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: false
+
+env:
+  THEOS: ${{ github.workspace }}/../theos
+  TOOLCHAIN_URL: https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-x86_64.tar.xz
+  SDKS_REPO: https://github.com/theos/sdks.git
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends build-essential git curl clang lld \
+            python3 perl xz-utils flex bison m4 autoconf automake libtool-bin uuid-dev llvm \
+            qemu-system-arm device-tree-compiler
+          clang --version | head -1
+          ls -la /usr/bin/dsymutil
+
+      - name: Cache theos toolchain and SDK
+        id: theos-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.THEOS }}
+          key: theos-iOSToolchain-x86_64-iPhoneOS16.5-v1
+
+      - name: theos (toolchain + iPhoneOS16.5.sdk)
+        if: steps.theos-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$THEOS/toolchain/linux/iphone" "$THEOS/sdks"
+          mkdir -p /tmp/tc && curl -L --fail --retry 3 -s "$TOOLCHAIN_URL" | tar -xJ -C /tmp/tc
+          LD=$(find /tmp/tc -path '*/bin/ld' -type f -o -path '*/bin/ld' -type l | head -1)
+          test -n "$LD" || { find /tmp/tc -maxdepth 4 | head -50; exit 1; }
+          rm -rf "$THEOS/toolchain/linux/iphone" && mv "$(dirname "$(dirname "$LD")")" "$THEOS/toolchain/linux/iphone"
+          ls "$THEOS/toolchain/linux/iphone/bin" | head -60
+          git init -q sdks && git -C sdks remote add origin "$SDKS_REPO"
+          git -C sdks sparse-checkout set iPhoneOS16.5.sdk
+          git -C sdks fetch -q --depth 1 --filter=blob:none origin HEAD && git -C sdks checkout -q FETCH_HEAD
+          mv sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
+          rm -rf sdks
+          ls "$THEOS/sdks"
+
+      - name: Check toolchain
+        run: |
+          B=$THEOS/toolchain/linux/iphone/bin
+          ls -la "$B/ld" && "$B/ld" -v 2>&1 | head -3 || true
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk/usr/include"
+
+      - name: Cache XNU dependency sources
+        uses: actions/cache@v4
+        with:
+          path: |
+            xnu-deps/AvailabilityVersions
+            xnu-deps/libdispatch
+            xnu-deps/libpthread
+            xnu-deps/mm_bootstrap_cmds
+            xnu-deps/tcsh
+            xnu-deps/unifdef
+            xnu-deps/MacOSX13.3.sdk
+          key: xnu-deps-src-${{ hashFiles('xnu-deps/setup.sh') }}
+
+      - name: Apply the iOS 16.5 XNU tree
+        run: xnu/apply.sh
+
+      - name: Set up XNU dependencies
+        run: |
+          xnu-deps/setup.sh || { for f in xnu-deps/*.log; do echo "== $f"; tail -60 "$f"; done; exit 1; }
+
+      - name: Sync and validate the pinned Pixel 10 repositories
+        run: |
+          python3 tools/hakios-device.py sync frankel lga
+          python3 tools/hakios-device.py check frankel lga
+
+      - name: Select Frankel on iOS 16.5 and audit storage policy
+        run: |
+          make frankel_defconfig
+          test "$(python3 tools/os-profile.py get xnu_tag)" = "xnu-8796.121.2"
+          grep -q '^CONFIG_DEVICE="frankel"$' .config
+          grep -q '^CONFIG_SOC="lga"$' .config
+          python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --args "$(python3 tools/hakios-config.py args)"
+          make frankel_ufs_defconfig
+          python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --ufs-ro . \
+            --args "ufs_native=4 ufs_native_soc=lga ufs_native_ro=1 ufs_native_step=1"
+          make frankel_defconfig
+
+      - name: Audit, test and build the Tensor G5 shim
+        run: |
+          make -C socs/lga/shim audit-test
+          make -C socs/lga/shim test
+          make -C socs/lga/shim
+
+      - name: Build the Frankel kernel for XNU 8796.121.2
+        run: |
+          MACHINE=FRANKEL KERNEL_LOG=frankel-build.log tools/make-kernel.sh -j"$(nproc)"
+          K=xnu-src/xnu-8796.121.2/BUILD/obj/DEVELOPMENT_ARM64_FRANKEL/mach.development.frankel
+          test -s "$K"
+          test -s "$K.unstripped"
+          mkdir -p out-frankel
+          cp "$K" "$K.unstripped" hakios-kernel out-frankel/
+          (cd out-frankel && sha256sum * > KERNEL-SHA256SUMS)
+
+      - name: Build the loader and minimal RAM userland
+        run: |
+          xnuloader/mkidentity.sh --placeholder
+          xnuloader/build.sh
+          make hello
+
+      - name: QEMU boot through the first user process
+        run: |
+          ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=10 > frankel-qemu.log 2>&1 || true
+          cat frankel-qemu.log
+          grep -q 'CurrentEL=1' frankel-qemu.log
+          grep -q 'Hello from user space on Darwin!' frankel-qemu.log
+          echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
+          echo "Built with MACHINE=FRANKEL on XNU 8796.121.2; QEMU reached the minimal RAM user process. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Prepare and hash artifacts
+        if: always()
+        run: |
+          cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/ 2>/dev/null || true
+          cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/ 2>/dev/null || true
+          if [ -d out-frankel ]; then (cd out-frankel && sha256sum * > SHA256SUMS); fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-frankel-build-logs
+          path: |
+            frankel-build.log
+            frankel-qemu.log
+            xnu-deps/*.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-ios165-frankel-qemu
+          path: out-frankel/
+          if-no-files-found: ignore
+          retention-days: 7
