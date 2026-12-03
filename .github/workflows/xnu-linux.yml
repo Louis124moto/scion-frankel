@@ -14,8 +14,34 @@ on:
   workflow_dispatch:
   push:
     branches: [main, "avf/**"]
-  # every pull request gets the same kernel build before it is merged
+    paths:
+      - '.github/workflows/xnu-linux.yml'
+      - 'configs/**'
+      - 'devices/**'
+      - 'drivers/**'
+      - 'profiles/**'
+      - 'socs/**'
+      - 'tools/**'
+      - 'xnuloader/**'
+      - 'xnu/**'
+      - 'xnu-deps/**'
+      - 'Makefile'
+      - 'xnu-env.sh'
+  # every pull request touching kernel/build inputs gets the same reference build before merge
   pull_request:
+    paths:
+      - '.github/workflows/xnu-linux.yml'
+      - 'configs/**'
+      - 'devices/**'
+      - 'drivers/**'
+      - 'profiles/**'
+      - 'socs/**'
+      - 'tools/**'
+      - 'xnuloader/**'
+      - 'xnu/**'
+      - 'xnu-deps/**'
+      - 'Makefile'
+      - 'xnu-env.sh'
 
 concurrency:
   group: xnu-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
