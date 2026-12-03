@@ -161,14 +161,6 @@ jobs:
           cp "$K" "$K.unstripped" hakios-kernel out-frankel/
           (cd out-frankel && sha256sum * > KERNEL-SHA256SUMS && cat KERNEL-SHA256SUMS)
 
-      - name: Pixel 10 QEMU boot - shim, loader, XNU and minimal RAM user space
-        run: |
-          make hello
-          ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=10 > frankel-qemu.log 2>&1 || true
-          cat frankel-qemu.log
-          grep -q 'CurrentEL=1' frankel-qemu.log
-          grep -q 'Hello from user space on Darwin!' frankel-qemu.log
-
       - name: Loader (xnuloader/build.sh)
         # identity.h comes from the device tree of the builder's own IPSW (xnuloader/mkidentity.sh);
         # CI fetches nothing of Apple's, so it builds with the placeholder (no Apple data). Under AVF
@@ -178,6 +170,17 @@ jobs:
           xnuloader/build.sh
           cp xnuloader/loader.efi xnuloader/mkpayload.py out/
           cp xnuloader/loader.efi xnuloader/mkpayload.py out-frankel/
+
+      - name: Pixel 10 QEMU boot - shim, loader, XNU and minimal RAM user space
+        run: |
+          make hello
+          ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=10 > frankel-qemu.log 2>&1 || true
+          cat frankel-qemu.log
+          grep -q 'CurrentEL=1' frankel-qemu.log
+          grep -q 'Hello from user space on Darwin!' frankel-qemu.log
+
+      - name: Prepare and hash Pixel 10 test artifacts
+        run: |
           cp socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log out-frankel/
           (cd out && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           (cd out-frankel && sha256sum * > SHA256SUMS && cat SHA256SUMS)
