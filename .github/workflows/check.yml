@@ -38,6 +38,8 @@ jobs:
           make -C socs/lga/shim audit-test
           make -C socs/lga/shim test
           make -C socs/lga/shim
+      - name: Pixel 10 storage audit rejects unsafe configs, boot arguments and driver changes
+        run: python3 tools/frankel-audit-test.py
       - name: Provenance - every binary and blob explained, nothing proprietary, nothing writes to the phone
         run: |
           # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and a
