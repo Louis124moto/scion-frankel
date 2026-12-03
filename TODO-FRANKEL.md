@@ -15,8 +15,10 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [x] The pinned Pixel device repository contains `frankel_defconfig`, `frankel_ufs_defconfig`, `mkimage.sh`, `audit-image.py`, and `FIRST-TEST.md`.
 - [x] The Pixel 10 notes explicitly mark bare-metal results as **built / QEMU-only / not run on a phone**.
 - [x] The latest main-branch commit was inspected. The newest PanVK fragment-footprint diagnostic is explicitly not in the build; preserve it and do not treat it as a Pixel PowerVR driver.
-- [ ] Complete and inspect GitHub Actions run `47194709733` (`xnu-linux`, manually dispatched 2026-12-03). At last inspection it was in progress in `xnu-deps/setup.sh`; toolchain, checkout and `xnu/apply.sh` had passed. This workflow is a Linux baseline, not a Frankel build.
-- [x] Add CI coverage for the Pixel 10 shim: source-write audit negative test, FDT host test, and ARM64 shim cross-build.
+- [x] Fix `xnu-linux.yml` concurrency so a push no longer cancels a long manual build: event-specific groups and `cancel-in-progress: false`.
+- [x] Correct generated `configs/common_defconfig` after Claude moved `CAM_S9_REAR_TURN` from User space to Cameras; `listing common` now passes in check run `47196755767`.
+- [ ] Validate the new Frankel Linux/QEMU path in `xnu-linux.yml`. The latest run `47196755719` is pending; an earlier trial `47196050347` is still compiling the reference SoC matrix.
+- [x] Add CI coverage for the Pixel 10 shim: source-write audit negative test, FDT host test, and ARM64 shim cross-build. These steps passed in check run `47196755767`; the full check suite is still running.
 - [ ] Reproduce a clean FRANKEL build and QEMU boot from this fork.
 - [ ] Obtain a reproducible local build log and artifact hashes for the RAM-only probe images.
 - [x] Correct the Pixel 10 build notes with the repository-native command `MACHINE_CONFIG=FRANKEL OS_PROFILE=ios-27 JOBS=4 make kernel`; verified that `dxb-common.sh` honors the explicit machine override.
@@ -31,17 +33,16 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 
 ## Phase 2 — iOS 16.5 first, Pixel 10 port
 
-**Corrected baseline:** the pinned external `Scion-Project/scion-frankel` repository already contains `frankel_defconfig`, `frankel_ufs_defconfig`, the Tensor G5 shim integration, the read-only UFS path and a documented iOS 16.5 QEMU run that reached SpringBoard (6 November 2026). This is still QEMU-only. The shared repository's `profiles/ios-16.5.conf` independently defaults to `BCM2837`, and the current `xnu-linux.yml` builds that baseline plus the S9 configuration; it does not yet build the Frankel target. Therefore the next job is integration and reproducible Linux CI for the existing Frankel 16.5 configuration, not inventing the port from scratch.
+**Corrected baseline:** the pinned external `Scion-Project/scion-frankel` repository already contains `frankel_defconfig`, `frankel_ufs_defconfig`, the Tensor G5 shim integration, the read-only UFS path and a documented iOS 16.5 QEMU run that reached SpringBoard (6 November 2026). This is still QEMU-only. The shared repository's `profiles/ios-16.5.conf` independently defaults to `BCM2837`; `xnu-linux.yml` now preserves that baseline and adds an explicit Frankel build path with `MACHINE=FRANKEL`. The new path still needs a successful CI build and QEMU result; the SpringBoard reproduction remains a separate task requiring the iOS userland inputs.
 
 - [ ] Finish run `47194709733` and confirm the Linux baseline result. Do not label its `mach.development.bcm2837` output as a Pixel 10 kernel.
-- [ ] Integrate the pinned Frankel 16.5 device configuration into a reproducible Linux build path. Resolve the common-tree `ios-16.5` profile's BCM2837 default without breaking existing reference builds; prefer an explicit Frankel target/override rather than silently changing the shared default.
-- [ ] Add a dedicated GitHub Actions job that syncs the exact pinned `scion-frankel` and `scion-soc-lga` revisions, builds the Frankel 16.5 kernel, shim and loader, runs image audits and QEMU tests, and uploads hashes/logs. The current workflow does none of these Frankel-specific checks.
+- [ ] Validate the explicit Frankel 16.5 Linux path added to `xnu-linux.yml`: `make frankel_defconfig`, assert XNU `8796.121.2`, then build with `MACHINE=FRANKEL`. Keep the shared `ios-16.5` profile default at BCM2837.
+- [ ] Validate the Frankel CI path now present in `xnu-linux.yml`: sync exact pinned `scion-frankel`/`scion-soc-lga` revisions, audit the no-storage and read-only-UFS configs, build the shim/kernel/loader, QEMU-test a minimal RAM userland, and upload hashes/logs. Latest run `47196755719` is pending.
 - [ ] Reproduce the documented iOS 16.5 QEMU-to-SpringBoard run from the exact pinned sources and preserve logs, commands and hashes. Distinguish QEMU's emulated UFS from the real Pixel's UFS controller.
 - [ ] Audit the XNU 8796 FRANKEL code against the XNU 12377 FRANKEL port. Record which platform code is already shared and which interfaces need backporting; do not assume the whole later port must be rewritten.
 - [ ] Keep the existing iOS 27 FRANKEL path intact as a reference and regression baseline while developing iOS 16.5. Do not replace or delete it.
-- [ ] Keep the existing iOS 27 FRANKEL path intact as a reference and regression baseline while developing iOS 16.5. Do not replace or delete it.
 - [ ] Once iOS 16.5 Frankel reaches a verified milestone, evaluate forward-porting the stable Pixel 10 platform work to iOS 27. This is conditional on API compatibility and available build inputs; do not promise a successful forward port in advance.
-- [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are wired into `check.yml` but still need a successful CI run.
+- [ ] Run the full existing check suite to completion. The shim audit/FDT tests, ARM64 cross-build and generated-config consistency test passed in run `47196755767`; the remaining suite is still running.
 - [ ] Add automated tests for FRANKEL-specific invariants without duplicating existing checks.
 
 ## Existing Pixel 10 functionality (evidence-based)
@@ -50,7 +51,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 - [x] Device-specific repository and configuration exist: `frankel_defconfig`, `frankel_ufs_defconfig`, image packer, image audit and first-test documentation.
 - [x] Boot chain is implemented in source: Google ABL -> Tensor G5 EL2 shim -> `xnuloader` -> XNU. Android boot-image v4 packaging and AVB hash-footer generation are present.
-- [x] Tensor G5 shim has source-write auditing, FDT host tests and an ARM64 cross-build wired into the common `.github/workflows/check.yml` (successful CI run still required).
+- [x] Tensor G5 shim has source-write auditing, FDT host tests and an ARM64 cross-build wired into the common `.github/workflows/check.yml`; all three passed in check run `47196755767`.
 - [x] QEMU path: GICv3/v4 setup, PSCI HVC CPU bring-up and eight virtual CPUs are documented as working under QEMU.
 - [x] Display path: ABL framebuffer discovery and a command-mode panel frame-kick implementation exist; the kick was exercised against RAM-mapped controller registers in QEMU, not the physical panel.
 - [x] Read-only UFS driver exists. The Frankel device README records iOS 16.5 reaching SpringBoard in QEMU using QEMU's UFS device. This does not prove Google's physical UFS host, DMA/SMMU or ABL hand-off.
@@ -88,7 +89,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 ## Current blockers / required inputs
 
-1. **Build host / target split:** the existing `xnu-linux.yml` workflow uses Linux + Theos + the iPhoneOS 16.5 SDK, but currently compiles `BCM2837`; it is not a Pixel 10 build. The current Frankel device configuration is in the later XNU 12377/iOS 27 line. The key engineering risk is whether the FRANKEL platform port can be backported to XNU 8796.121.2 without depending on newer XNU interfaces.
+1. **Build host / target split:** the Linux toolchain and iOS 16.5/XNU 8796.121.2 baseline are available. The pinned Frankel device repository already documents an iOS 16.5 QEMU-to-SpringBoard run; the common workflow now adds an explicit `MACHINE=FRANKEL` build and a minimal QEMU boot test. Those new CI steps are not yet validated. Reproducing SpringBoard requires the matching iOS userland/system image, which is not stored in this repository.
 2. **Apple build inputs:** the documented iOS 27 root build requires the user's own matching iPhone 11 IPSW and the corresponding local build environment. These files must not be uploaded or committed.
 3. **Hardware validation:** QEMU cannot prove ABL state, real-core errata, panel frame triggering, SMMU behavior, or UFS host state. Those require logs from the Pixel 10.
 4. **Repository separation:** the common kernel fork is this repository; the Pixel-specific device and Tensor G5 SoC sources are separate repositories named in `devices/manifest.conf`. Changes to those repositories cannot be committed from this fork unless their own writable forks are available.
@@ -102,3 +103,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 - 2026-12-03: owner enabled Actions and manually started run `47194709733` (`xnu-linux`). It reached dependency setup; the run was still in progress at the last poll.
 - 2026-12-03: corrected the 16.5 assessment after inspecting the pinned Frankel device repository: a Frankel-specific 16.5 config and QEMU-to-SpringBoard result already exist. The shared profile/workflow still defaults to BCM2837 and does not compile Frankel, so CI integration remains outstanding.
 - 2026-12-03: online research confirmed upstream Linux's initial Laguna/Frankel device-tree work is described as basic boot-to-initramfs support, not a complete hardware-driver set. The exact DXT BVNC remains absent from Mesa's published PVR support list. Keep the public Pixel 10 Pro port as read-only reference because no repository-wide licence was found.
+
+- 2026-12-03: added the Frankel path to `.github/workflows/xnu-linux.yml`: exact manifest sync, iOS 16.5/XNU 8796 assertion, no-storage and read-only-UFS audits, Tensor G5 shim build, `MACHINE=FRANKEL` kernel build, placeholder-identity loader build, and QEMU boot with the minimal `userland/hello` root. This verifies the QEMU route only, not SpringBoard or the physical Pixel 10.
+- 2026-12-03: the check workflow passed the Pixel 10 shim audit/FDT/ARM64 build and the generated-config consistency test in run `47196755767`; the full suite is still in progress. The earlier config failure was traced to the moved `CAM_S9_REAR_TURN` entry and corrected in `configs/common_defconfig`.
+- 2026-12-03: the Frankel Linux build workflow run `47196050347` is still in the reference SoC compile stage; the corrected latest run `47196755719` is pending. The earlier manual run `47194709733` was cancelled when a push shared its concurrency group; the workflow now separates event groups and does not cancel active builds.
