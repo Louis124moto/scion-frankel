@@ -32,7 +32,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 ## Phase 2 — build and emulation
 
 - [ ] Build the open/QEMU kernel path and run the SoC shim's QEMU tests.
-- [ ] Determine and implement a reproducible Linux-native build path for the iOS 27 FRANKEL kernel. The current documented path uses Xcode + Kernel Debug Kit; do not assume it works on Linux until proven. If a required Apple-only component cannot be replaced legally and technically, isolate that exact blocker and keep all other build stages Linux-native.
+- [ ] Prove and implement the Linux-native iOS 27 FRANKEL kernel build. Initial source audit found that `xnu-build.sh` and `xnu-deps/setup.sh` already support Linux and later XNU base `xnu-12377` using Theos cctools plus an iPhoneOS SDK; the current `ios-27` profile bypasses that path for `dxb-ios`, whose `dxb_env()` hard-rejects non-Darwin. Validate the Linux path against the exact iOS-target flags, CoreEntitlements staging, Firehose library and FRANKEL machine config before switching builders.
 - [ ] Run the existing iOS 27 tests and image-audit tests. The shim audit/FDT tests and ARM64 cross-build are now wired into CI but still need a successful run.
 - [ ] Reproduce the documented QEMU boot to `launchd` and the read-only-root stop at `mount-phase-1`; preserve logs and distinguish expected limitations from regressions.
 - [ ] Add automated tests for any FRANKEL-specific invariants that are currently only documented, without duplicating existing checks.
@@ -67,7 +67,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 
 ## Current blockers / required inputs
 
-1. **Build host:** the documented iOS 27 kernel build uses macOS, Xcode, and Apple's Kernel Debug Kit, but the available development machines are Linux and Windows. The next engineering task is to determine which parts can be built natively on Linux and replace Apple-only build tooling where legally and technically possible. Do not mark the kernel build complete until a clean Linux build proves it.
+1. **Build host:** the current `dxb-ios` entry point requires macOS/Xcode/KDK, but this repository already contains a Linux XNU build toolchain (`xnu-build.sh`, `xnu-env.sh`, `xnu-deps/setup.sh`) for the later `xnu-12377` base. The exact iOS 27 FRANKEL configuration has not yet been proven through it; validate the SDK level, KDK-only headers, Firehose library and iOS-target link before changing the profile builder.
 2. **Apple build inputs:** the documented iOS 27 root build requires the user's own matching iPhone 11 IPSW and the corresponding local build environment. These files must not be uploaded or committed.
 3. **Hardware validation:** QEMU cannot prove ABL state, real-core errata, panel frame triggering, SMMU behavior, or UFS host state. Those require logs from the Pixel 10.
 4. **Repository separation:** the common kernel fork is this repository; the Pixel-specific device and Tensor G5 SoC sources are separate repositories named in `devices/manifest.conf`. Changes to those repositories cannot be committed from this fork unless their own writable forks are available.
@@ -76,4 +76,5 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 ## Work log
 
 - 2026-12-03: inspected `main`, the latest Claude-authored commit, the Pixel 10 port notes, the `ios-27` profile, the manifest, the pinned device repository, and the Linux CI workflow. No code or phone state changed.
-- 2026-12-03: narrowed the product target to Pixel 10 only. Other device implementations remain reference material, not compatibility requirements. User has Linux and Windows but no Mac; Linux-native build feasibility is now a priority blocker to investigate.
+- 2026-12-03: narrowed the product target to Pixel 10 only. Other device implementations remain reference material, not compatibility requirements. User has Linux and Windows but no Mac; Linux-native build feasibility is now a priority.
+- 2026-12-03: audited the existing XNU build infrastructure. `xnu-build.sh`/`xnu-deps/setup.sh` already contain Linux support for the xnu-12377 base; `tools/ios27/dxb-common.sh:dxb_env()` is the immediate macOS-only gate. No builder switch made yet because the FRANKEL iOS-target link and CoreEntitlements/SDK inputs still need validation.
