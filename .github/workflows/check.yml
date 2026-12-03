@@ -30,6 +30,13 @@ jobs:
           if [ -n "$bad" ]; then echo "not executable in git (git update-index --chmod=+x):"; echo "$bad"; exit 1; fi
       - name: Makefile help
         run: make help
+      - name: Pixel 10 Tensor G5 shim - audit, FDT tests and ARM64 build
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm device-tree-compiler
+          make -C socs/lga/shim audit-test
+          make -C socs/lga/shim test
+          make -C socs/lga/shim
       - name: Provenance - every binary and blob explained, nothing proprietary, nothing writes to the phone
         run: |
           # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and a
