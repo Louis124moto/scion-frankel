@@ -15,17 +15,17 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [x] The pinned Pixel device repository contains `frankel_defconfig`, `frankel_ufs_defconfig`, `mkimage.sh`, `audit-image.py`, and `FIRST-TEST.md`.
 - [x] The Pixel 10 notes explicitly mark bare-metal results as **built / QEMU-only / not run on a phone**.
 - [x] The latest main-branch commit was inspected. The newest PanVK fragment-footprint diagnostic is explicitly not in the build; preserve it and do not treat it as a Pixel PowerVR driver.
-- [ ] Run the repository's complete CI checks from this fork. The Actions API currently reports no workflow runs.
+- [ ] Run the repository's complete CI checks from this fork. The workflow is active, but the Actions API currently reports no workflow runs after the TODO push.
 - [ ] Reproduce a clean FRANKEL build and QEMU boot from this fork.
 - [ ] Obtain a reproducible local build log and artifact hashes for the RAM-only probe images.
 
 ## Phase 1 — repository and dependency integrity
 
-- [ ] Run `tools/hakios-device.py sync` against the exact manifest revisions; record resolved SHAs and fail on dirty/mismatched sources.
+- [x] Confirm both external manifest pins are resolvable in GitHub: `scion-frankel` at `827b93e9a9d23131d3fa111a5006170c3c5053f4` and `scion-soc-lga` at `0a332c35c7a0aa795cd166599f23c5badeafc2dc`. A local sync/check is still required.
 - [ ] Run `tools/hakios-device.py check`, `tools/soc-check.py`, `tools/arch-check.py --report`, `tools/docs-check.py`, and the full test suite from `.github/workflows/check.yml`.
-- [ ] Audit `profiles/ios-27.conf`, `profiles/ios-27.copy`, `tools/ios27/dxb-common.sh`, and `xnu/apply-series.sh` for the actual FRANKEL machine selection. The profile currently defaults to `STARLTE`; the Pixel notes describe FRANKEL as a machine configuration in the shared XNU tree. Do not silently change the global profile and break the S9.
-- [ ] Verify the pinned XNU source and series contain the FRANKEL machine configuration and all referenced patches/files.
-- [ ] Verify that the device and SoC repository revisions in the manifest are still available and match the notes.
+- [x] Audit `profiles/ios-27.conf`, `profiles/ios-27.copy`, `tools/ios27/dxb-common.sh`, and `xnu/apply-series.sh`: the profile defaults to `STARLTE`, but `dxb_env` preserves an explicit `MACHINE_CONFIG=FRANKEL` override. The pinned XNU fork commit `03ac856a76f258760e66d505b23bd0e0a8c69b7b` is 123 commits after and descends from FRANKEL port commit `153e1bfd0f18e4845fcd255d2f326e935a466324`. Do not change the global profile and break the S9; build FRANKEL with the explicit override.
+- [x] Verify the pinned XNU source contains the FRANKEL port history by commit ancestry. A clean local `apply-series.sh` and compile are still required.
+- [x] Verify that the device and SoC repository revisions in the manifest are available and contain the expected Pixel config, shim, QEMU tests, and audit scripts.
 
 ## Phase 2 — build and emulation
 
