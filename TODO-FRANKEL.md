@@ -42,7 +42,7 @@ This file tracks engineering work, not assumed capabilities. A task is complete 
 - [ ] Keep the existing iOS 27 FRANKEL path intact as a reference and regression baseline while developing iOS 16.5. Do not replace or delete it.
 - [ ] Once iOS 16.5 Frankel reaches a verified milestone, evaluate forward-porting the stable Pixel 10 platform work to iOS 27. This is conditional on API compatibility and available build inputs; do not promise a successful forward port in advance.
 - [x] Run the full existing check suite to completion: run `47196755767` passed all 58 steps, including shim audit/FDT/ARM64 and generated-config consistency.
-- [ ] Add automated tests for FRANKEL-specific invariants without duplicating existing checks.
+- [x] Add Frankel-specific negative tests in `tools/frankel-audit-test.py`: no-storage config passes; adding UFS to it fails; `ufs_write=1` fails; the UFS read-only config passes; `ufs_native_ro=0` fails; changing the LGA source's `.read_only` declaration fails. The new CI step passed in run `47201137140`.
 
 ## Existing Pixel 10 functionality (evidence-based)
 
@@ -96,6 +96,8 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 5. **GPU licensing/support:** the exact DXT BVNC `71.2.2448.1212` is absent from Mesa's published PowerVR support table. The official Mesa documentation lists other Rogue BVNCs, not this DXT target. The public `TheAndersMadsen/ios-on-pixel-10` repository is a useful read-only hardware reference but has no repository-wide LICENSE file; do not copy code without path-specific licensing permission. The public `freesilicon/mesa` fork's checked-in PowerVR documentation likewise does not list this BVNC as supported.
 
 ## Work log
+
+- 2026-12-03: added `tools/frankel-audit-test.py` and wired it into the full check workflow. It exercises six positive/negative cases against the pinned Frankel audit, including unsafe config/boot-arg rejection and source-level enforcement of the LGA UFS read-only flag. The dedicated test step passed in CI run `47201137140`; the rest of that 58+ step suite is still running.
 
 - 2026-12-03: compared the pinned XNU 8796.121.2 and 12377.121.6 trees. The iOS 16.5 tree already contains the LGA GICv4 256-KiB redistributor-frame logic (`GICR_TYPER.VLPIS` aware). The later iOS 27 tree adds a Frankel machine config and `frankel_stubs.c`; the latter is a safety layer of no-op/refusal functions for unsupported S9/Qualcomm paths, not Pixel hardware support. Do not treat those stubs as completed drivers or backport them as features. Full platform/UFS/loader comparison remains open.
 
