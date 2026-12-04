@@ -218,7 +218,7 @@ jobs:
             --cmdline "-v hello_wait=90 loader_return_after=60" \
             loader.efi=xnuloader/loader.efi kernel=hakios-kernel ramdisk=userland/hello
           {
-            echo "Test-only Android boot image v4; placeholder identity; ephemeral AVB test key; NOT for phone use."
+            echo "Test-only Android boot image v4; placeholder identity; ephemeral AVB key; never flash or use daily."
             echo "mkbootimg source: LineageOS AOSP mirror 808ecd09666ffe0ff5800f02af693abce56eb395"
             echo "avbtool source: LineageOS AOSP mirror 01ecfc9c3df4fbe3e785185742f3313252e70a18"
             MKBOOTIMG="$MKBOOT/mkbootimg.py" AVBTOOL="$AVB/avbtool.py" \
@@ -250,6 +250,7 @@ jobs:
           Storage: no UFS driver; no storage discovery or write path is enabled.
           CPU mode: one core on the loader's current boot CPU (no bootcpu override or SMP hand-off). Verbose console is requested with -v.
           Expected test: exercise ABL -> Tensor G5 shim -> xnuloader -> XNU -> RAM PID 1, then return to the loader.
+          Console: verbose framebuffer requested; physical display and UART visibility are unverified.
           This image has not been tested on physical hardware.
           NEVER use fastboot flash or write it to any partition.
           Only consider a temporary fastboot boot test after manual review and explicit approval.
