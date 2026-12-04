@@ -70,6 +70,14 @@ jobs:
           clang --version | head -1
           ls -la /usr/bin/dsymutil
 
+      - name: Fetch pinned AOSP boot image tools
+        run: |
+          set -euo pipefail
+          echo "AOSP_MKBOOTIMG=$MKBOOT/mkbootimg.py" >> "$GITHUB_ENV"
+          echo "AOSP_AVBTOOL=$AVB/avbtool.py" >> "$GITHUB_ENV"
+          echo "AOSP_MKBOOTIMG_REV=808ecd09666ffe0ff5800f02af693abce56eb395" >> "$GITHUB_ENV"
+          echo "AOSP_AVBTOOL_REV=01ecfc9c3df4fbe3e785185742f3313252e70a18" >> "$GITHUB_ENV"
+
       - name: Cache theos toolchain and SDK
         id: theos-cache
         uses: actions/cache@v4
@@ -178,6 +186,33 @@ jobs:
           xnuloader/build.sh
           make hello
 
+      - name: Build the display probes with and without frame kick
+        run: |
+          set -euo pipefail
+          MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
+            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img -P 10
+          MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
+            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img -P 10 -K
+          cat > out-frankel/DISPLAY-PROBE-INFO.txt <<'EOF'
+          TEST-ONLY DISPLAY PROBES - NOT A PRODUCTION IOS IMAGE. NEVER fastboot flash ONE.
+          Target: Google Pixel 10 (frankel), unlocked bootloader; fastboot boot only.
+          nokick image: the Tensor G5 shim alone (scion.probe=10): it reads the display controller,
+          paints four bands over about 8 s, starts no frame, holds 10 s and restarts.
+          kick image: the same with one frame started (scion.kick=1) between the third and fourth band.
+          Expected on-screen results and log recovery: FIRST-TEST.md in the pinned device repository
+          (Scion-Project/scion-frankel, revision pinned in devices/manifest.conf).
+          The shim log goes to the ramoops RAM zone (0x95200000), read after the restart in Android as root.
+          These probes have never run on a physical Pixel 10. They write nothing to the phone by design:
+          the build-time audit (devices/frankel/audit-image.py --shim, socs/lga/shim/audit.py) refuses any
+          storage-write path, and the AVB test key is ephemeral.
+          EOF
+          {
+            echo "Display probe nokick: TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img (shim alone, four bands, no frame started, hold 10 s)"
+            echo "Display probe kick: TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img (shim alone, four bands, one frame started with scion.kick=1, hold 10 s)"
+            echo "mkbootimg source: LineageOS AOSP mirror $AOSP_MKBOOTIMG_REV; avbtool source: LineageOS AOSP mirror $AOSP_AVBTOOL_REV"
+          } >> out-frankel/BUILD-INFO.txt
+          ls -l out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img
+
       - name: QEMU boot through the first user process
         run: |
           # Keep PID 1 alive beyond the loader's 60-second return deadline. If hello exits early,
@@ -221,7 +256,7 @@ jobs:
             echo "Test-only Android boot image v4; placeholder identity; ephemeral AVB key; never flash or use daily."
             echo "mkbootimg source: LineageOS AOSP mirror 808ecd09666ffe0ff5800f02af693abce56eb395"
             echo "avbtool source: LineageOS AOSP mirror 01ecfc9c3df4fbe3e785185742f3313252e70a18"
-            MKBOOTIMG="$MKBOOT/mkbootimg.py" AVBTOOL="$AVB/avbtool.py" \
+            MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
               AVB_KEY="$KEY" AVB_PARTITION_SIZE=67108864 UEFI_TARGET=frankel \
               python3 mkxnuimg.py -p "$PAYLOAD" -o "$IMAGE"
             python3 "$AVB/avbtool.py" info_image --image "$IMAGE"
