@@ -200,7 +200,7 @@ jobs:
           test "$(git -C "$AVB" rev-parse HEAD)" = "01ecfc9c3df4fbe3e785185742f3313252e70a18"
           python3 -m py_compile "$MKBOOT/mkbootimg.py" "$AVB/avbtool.py"
           PAYLOAD="$RUNNER_TEMP/frankel-ci-test.xnup"
-          IMAGE="$RUNNER_TEMP/frankel-ci-test.img"
+          IMAGE="$RUNNER_TEMP/boot.img"
           KEY="$RUNNER_TEMP/frankel-ci-testkey.pem"
           python3 xnuloader/mkpayload.py -o "$PAYLOAD" \
             loader.efi=xnuloader/loader.efi kernel=hakios-kernel ramdisk=userland/hello
