@@ -158,6 +158,16 @@ jobs:
           QEMU test: qemu-lga with userland/hello as a minimal RAM root
           This does not demonstrate SpringBoard or physical Pixel 10 boot.
           EOF
+          {
+            echo "Common repository commit: $GITHUB_SHA"
+            echo "GitHub Actions run: $GITHUB_RUN_ID"
+            echo "XNU upstream: xnu-8796.121.2 / c54f35ca767986246321eb901baf8f5ff7923f6a"
+            echo "XNU Scion fork: 745c2ea772bd141635b2f97fcaf26b14f425b140"
+            echo "Frankel device source: 827b93e9a9d23131d3fa111a5006170c3c5053f4"
+            echo "Tensor G5 SoC source: 0a332c35c7a0aa795cd166599f23c5badeafc2dc"
+            echo "Clang: $(clang --version | head -1)"
+            echo "QEMU: $(qemu-system-aarch64 --version | head -1)"
+          } >> out-frankel/BUILD-INFO.txt
           (cd out-frankel && sha256sum * > KERNEL-SHA256SUMS)
 
       - name: Build the loader and minimal RAM userland
