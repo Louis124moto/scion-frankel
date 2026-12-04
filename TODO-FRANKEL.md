@@ -66,7 +66,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 - [ ] Produce the no-storage XNU 8796 RAM-root image; confirm the audit rejects every storage-write route.
 - [ ] Use only `fastboot boot` for the first tests. Never use `fastboot flash` or `fastboot erase`.
 - [ ] Collect the shim/loader/kernel logs, framebuffer observations, CPU feature report, and ramoops output.
-- [ ] Only after the no-storage path is understood, test the UFS *read-only* survey. Do not build or run the cold-start UFS path without a separate review of its hardware side effects.
+- [ ] Validate the new firmware-free UFS QEMU smoke test: `qemu/run-lga-ufs-smoke.sh` attaches a synthetic 64-MiB UFS logical unit read-only on the host and runs `frankel_ufs_defconfig` with `ufs_native_soc=lga-qemu`, `ufs_native_ro=1`, `ufs_native_step=4` (NOP + unit descriptors + READ CAPACITY only; no GPT, no cold-start). CI integration is in `.github/workflows/xnu-frankel-linux.yml`; run `47445364999` is queued. This tests QEMU's UFS controller, not the physical Pixel UFS host. Do not build or run the cold-start UFS path without a separate review of its hardware side effects.
 
 ## Phase 4 — hardware drivers, one subsystem at a time
 
@@ -96,6 +96,8 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 5. **GPU licensing/support:** the exact DXT BVNC `71.2.2448.1212` is absent from Mesa's published PowerVR support table. The official Mesa documentation lists other Rogue BVNCs, not this DXT target. The public `TheAndersMadsen/ios-on-pixel-10` repository is a useful read-only hardware reference but has no repository-wide LICENSE file; do not copy code without path-specific licensing permission. The public `freesilicon/mesa` fork's checked-in PowerVR documentation likewise does not list this BVNC as supported.
 
 ## Work log
+
+- 2026-12-04: added `qemu/run-lga-ufs-smoke.sh` and integrated a second `frankel_ufs_defconfig` kernel build into the dedicated CI workflow. The smoke test attaches a synthetic 64-MiB UFS LU through QEMU's `ufs`/`ufs-lu`, marks the host drive read-only, passes `ufs_native_ro=1`, selects the read-only `lga-qemu` quirks, and stops at step 4 (NOP, unit descriptors, TEST UNIT READY and READ CAPACITY; no GPT, no cold-start). It then requires PID 1 to stay alive until the loader returns, with no kernel panic. Run `47445364999` is queued; the script is invoked explicitly through `bash` because GitHub's contents API records new files as mode 100644.
 
 - 2026-12-04: Android boot-image v4/AVB packaging test passed in run `47443914986`. `mkxnuimg.py` built a 64-MiB boot image with a 16,363,520-byte kernel payload and the expected 50-byte empty Android ramdisk stub (the loader/kernel/hello payload is in XNUP). `avbtool info_image` showed the `boot` SHA-256 descriptor and `SHA256_RSA2048`; `avbtool verify_image --key` verified both the vbmeta footer and the boot partition digest. The image and temporary private key were deleted. A first run `47442523588` caught that `verify_image` resolves the embedded partition name to `boot.img`; commit `dc211d9` fixed the temporary filename. Commit `63b3f16` adds exact source/toolchain provenance to subsequent artifacts.
 
