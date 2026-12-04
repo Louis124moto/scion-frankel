@@ -59,7 +59,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends build-essential git curl clang lld \
             python3 perl xz-utils flex bison m4 autoconf automake libtool-bin uuid-dev llvm \
-            qemu-system-arm device-tree-compiler ipxe-qemu
+            qemu-system-arm device-tree-compiler ipxe-qemu openssl
           # Ubuntu ships QEMU's EFI virtio option ROM in ipxe-qemu, outside QEMU's
           # default ROM search directory. Install the expected filename there.
           test -r /usr/lib/ipxe/qemu/efi-virtio.rom
@@ -182,6 +182,50 @@ jobs:
           fi
           echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
           echo "Built the Frankel device defconfig on XNU 8796.121.2 using the ios-16.5 profile's supported BCM2837 machine config; QEMU kept the minimal RAM PID 1 process alive until the loader's scheduled return. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
+        run: |
+          set -euo pipefail
+          MKBOOT="$RUNNER_TEMP/aosp-mkbootimg"
+          AVB="$RUNNER_TEMP/aosp-avb"
+          git init -q "$MKBOOT"
+          git -C "$MKBOOT" remote add origin https://github.com/LineageOS/android_system_tools_mkbootimg.git
+          git -C "$MKBOOT" fetch -q --depth 1 origin 808ecd09666ffe0ff5800f02af693abce56eb395
+          git -C "$MKBOOT" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$MKBOOT" rev-parse HEAD)" = "808ecd09666ffe0ff5800f02af693abce56eb395"
+          git init -q "$AVB"
+          git -C "$AVB" remote add origin https://github.com/LineageOS/android_external_avb.git
+          git -C "$AVB" fetch -q --depth 1 origin 01ecfc9c3df4fbe3e785185742f3313252e70a18
+          git -C "$AVB" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$AVB" rev-parse HEAD)" = "01ecfc9c3df4fbe3e785185742f3313252e70a18"
+          python3 -m py_compile "$MKBOOT/mkbootimg.py" "$AVB/avbtool.py"
+          PAYLOAD="$RUNNER_TEMP/frankel-ci-test.xnup"
+          IMAGE="$RUNNER_TEMP/frankel-ci-test.img"
+          KEY="$RUNNER_TEMP/frankel-ci-testkey.pem"
+          python3 xnuloader/mkpayload.py -o "$PAYLOAD" \
+            loader.efi=xnuloader/loader.efi kernel=hakios-kernel ramdisk=userland/hello
+          {
+            echo "Test-only Android boot image v4; placeholder identity; ephemeral AVB test key; NOT for phone use."
+            echo "mkbootimg source: LineageOS AOSP mirror 808ecd09666ffe0ff5800f02af693abce56eb395"
+            echo "avbtool source: LineageOS AOSP mirror 01ecfc9c3df4fbe3e785185742f3313252e70a18"
+            MKBOOTIMG="$MKBOOT/mkbootimg.py" AVBTOOL="$AVB/avbtool.py" \
+              AVB_KEY="$KEY" AVB_PARTITION_SIZE=67108864 UEFI_TARGET=frankel \
+              python3 mkxnuimg.py -p "$PAYLOAD" -o "$IMAGE"
+            python3 "$AVB/avbtool.py" info_image --image "$IMAGE"
+            python3 "$AVB/avbtool.py" verify_image --image "$IMAGE" --key "$KEY"
+            python3 - "$IMAGE" <<'PY'
+          import struct, sys
+          image = open(sys.argv[1], "rb").read()
+          assert image[:8] == b"ANDROID!", "missing Android boot image magic"
+          kernel_size, ramdisk_size = struct.unpack_from("<II", image, 8)
+          header_version = struct.unpack_from("<I", image, 40)[0]
+          assert header_version == 4, f"expected boot header v4, got {header_version}"
+          assert kernel_size > 0 and ramdisk_size > 0, "empty kernel or ramdisk"
+          print(f"boot image header verified: v{header_version}, kernel={kernel_size}, ramdisk={ramdisk_size}, total={len(image)}")
+          PY
+            sha256sum "$IMAGE"
+          } | tee out-frankel/boot-image-packaging-test.log
+          rm -f "$PAYLOAD" "$IMAGE" "$KEY"
 
       - name: Prepare and hash artifacts
         if: always()
