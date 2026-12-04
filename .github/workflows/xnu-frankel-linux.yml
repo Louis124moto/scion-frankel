@@ -30,6 +30,7 @@ on:
       - 'devices/**'
       - 'drivers/**'
       - 'profiles/**'
+      - 'qemu/**'
       - 'socs/**'
       - 'tools/**'
       - 'userland/**'
