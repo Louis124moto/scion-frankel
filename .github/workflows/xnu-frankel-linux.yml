@@ -215,6 +215,7 @@ jobs:
           IMAGE="$RUNNER_TEMP/boot.img"
           KEY="$RUNNER_TEMP/frankel-ci-testkey.pem"
           python3 xnuloader/mkpayload.py -o "$PAYLOAD" \
+            --cmdline "cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60" \
             loader.efi=xnuloader/loader.efi kernel=hakios-kernel ramdisk=userland/hello
           {
             echo "Test-only Android boot image v4; placeholder identity; ephemeral AVB test key; NOT for phone use."
@@ -233,9 +234,32 @@ jobs:
           header_version = struct.unpack_from("<I", image, 40)[0]
           assert header_version == 4, f"expected boot header v4, got {header_version}"
           assert kernel_size > 0 and ramdisk_size > 0, "empty kernel or ramdisk"
+          assert b"cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60\\0" in image, "RAM probe boot arguments missing from XNUP"
           print(f"boot image header verified: v{header_version}, kernel={kernel_size}, ramdisk={ramdisk_size}, total={len(image)}")
           PY
-            sha256sum "$IMAGE"
+            PROBE="out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-ram-only-probe.img"
+            cp "$IMAGE" "$PROBE"
+            cat > out-frankel/RAM-PROBE-INFO.txt <<'EOF'
+          TEST-ONLY RAM PROBE — NOT A PRODUCTION IOS IMAGE
+          Target: Google Pixel 10 (frankel), unlocked bootloader.
+          Image: Android boot image header v4 with an AVB SHA256_RSA2048 test footer.
+          Kernel: XNU 8796.121.2, frankel_defconfig (storage/UFS disabled).
+          Payload: Frankel loader + XNU + userland/hello as a RAM root.
+          XNUP boot arguments: cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60
+          Identity: placeholder only. No IPSW, Apple userland, SpringBoard or real device identity.
+          Storage: no UFS driver; no storage discovery or write path is enabled.
+          Expected test: exercise ABL -> Tensor G5 shim -> xnuloader -> XNU -> RAM PID 1, then return to the loader.
+          This image has not been tested on physical hardware.
+          NEVER use fastboot flash or write it to any partition.
+          Only consider a temporary fastboot boot test after manual review and explicit approval.
+          The AVB private test key is ephemeral and is not included in this artifact.
+          EOF
+            {
+              echo "RAM-only probe image: TEST-ONLY-NOT-FOR-FLASH-frankel-ram-only-probe.img"
+              echo "Probe arguments: cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60"
+              echo "Probe identity: placeholder; storage disabled; not a production or SpringBoard image."
+            } >> out-frankel/BUILD-INFO.txt
+            sha256sum "$IMAGE" "$PROBE"
           } | tee out-frankel/boot-image-packaging-test.log
           rm -f "$PAYLOAD" "$IMAGE" "$KEY"
 
