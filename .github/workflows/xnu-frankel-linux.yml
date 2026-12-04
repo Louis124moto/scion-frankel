@@ -73,6 +73,19 @@ jobs:
       - name: Fetch pinned AOSP boot image tools
         run: |
           set -euo pipefail
+          MKBOOT="$RUNNER_TEMP/aosp-mkbootimg"
+          AVB="$RUNNER_TEMP/aosp-avb"
+          git init -q "$MKBOOT"
+          git -C "$MKBOOT" remote add origin https://github.com/LineageOS/android_system_tools_mkbootimg.git
+          git -C "$MKBOOT" fetch -q --depth 1 origin 808ecd09666ffe0ff5800f02af693abce56eb395
+          git -C "$MKBOOT" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$MKBOOT" rev-parse HEAD)" = "808ecd09666ffe0ff5800f02af693abce56eb395"
+          git init -q "$AVB"
+          git -C "$AVB" remote add origin https://github.com/LineageOS/android_external_avb.git
+          git -C "$AVB" fetch -q --depth 1 origin 01ecfc9c3df4fbe3e785185742f3313252e70a18
+          git -C "$AVB" checkout -q --detach FETCH_HEAD
+          test "$(git -C "$AVB" rev-parse HEAD)" = "01ecfc9c3df4fbe3e785185742f3313252e70a18"
+          python3 -m py_compile "$MKBOOT/mkbootimg.py" "$AVB/avbtool.py"
           echo "AOSP_MKBOOTIMG=$MKBOOT/mkbootimg.py" >> "$GITHUB_ENV"
           echo "AOSP_AVBTOOL=$AVB/avbtool.py" >> "$GITHUB_ENV"
           echo "AOSP_MKBOOTIMG_REV=808ecd09666ffe0ff5800f02af693abce56eb395" >> "$GITHUB_ENV"
@@ -233,19 +246,6 @@ jobs:
       - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
         run: |
           set -euo pipefail
-          MKBOOT="$RUNNER_TEMP/aosp-mkbootimg"
-          AVB="$RUNNER_TEMP/aosp-avb"
-          git init -q "$MKBOOT"
-          git -C "$MKBOOT" remote add origin https://github.com/LineageOS/android_system_tools_mkbootimg.git
-          git -C "$MKBOOT" fetch -q --depth 1 origin 808ecd09666ffe0ff5800f02af693abce56eb395
-          git -C "$MKBOOT" checkout -q --detach FETCH_HEAD
-          test "$(git -C "$MKBOOT" rev-parse HEAD)" = "808ecd09666ffe0ff5800f02af693abce56eb395"
-          git init -q "$AVB"
-          git -C "$AVB" remote add origin https://github.com/LineageOS/android_external_avb.git
-          git -C "$AVB" fetch -q --depth 1 origin 01ecfc9c3df4fbe3e785185742f3313252e70a18
-          git -C "$AVB" checkout -q --detach FETCH_HEAD
-          test "$(git -C "$AVB" rev-parse HEAD)" = "01ecfc9c3df4fbe3e785185742f3313252e70a18"
-          python3 -m py_compile "$MKBOOT/mkbootimg.py" "$AVB/avbtool.py"
           PAYLOAD="$RUNNER_TEMP/frankel-ci-test.xnup"
           IMAGE="$RUNNER_TEMP/boot.img"
           KEY="$RUNNER_TEMP/frankel-ci-testkey.pem"
