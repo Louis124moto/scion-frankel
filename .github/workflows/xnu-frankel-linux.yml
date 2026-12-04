@@ -237,13 +237,39 @@ jobs:
           } | tee out-frankel/boot-image-packaging-test.log
           rm -f "$PAYLOAD" "$IMAGE" "$KEY"
 
+      - name: Build and test the Frankel UFS read-only QEMU path
+        run: |
+          make frankel_ufs_defconfig
+          python3 devices/frankel/audit-image.py --shim socs/lga/shim --config .config --ufs-ro . \
+            --args "ufs_native=4 ufs_native_soc=lga ufs_native_ro=1 ufs_native_step=4"
+          KERNEL_LOG=frankel-ufs-build.log tools/make-kernel.sh -j"$(nproc)"
+          cp hakios-kernel out-frankel/hakios-kernel-ufs
+          OUT="$RUNNER_TEMP/frankel-ufs-qemu" KERNEL="$PWD/hakios-kernel" \
+            qemu/run-lga-ufs-smoke.sh 60 > frankel-ufs-qemu.log 2>&1 || true
+          cat frankel-ufs-qemu.log
+          grep -q 'CurrentEL=1' frankel-ufs-qemu.log
+          grep -q 'ufs: own: lga-qemu: step 4 of 5' frankel-ufs-qemu.log
+          grep -q 'ufs: own: NOP IN' frankel-ufs-qemu.log
+          grep -q 'ufs: own: LUN 0:' frankel-ufs-qemu.log
+          grep -q 'Hello from user space on Darwin!' frankel-ufs-qemu.log
+          grep -q 'I am process 1, uid 0' frankel-ufs-qemu.log
+          grep -q 'kernel returned: log at' frankel-ufs-qemu.log
+          if grep -q 'Panicked task' frankel-ufs-qemu.log; then
+            echo "Frankel UFS QEMU guest panicked before loader return" >&2
+            exit 1
+          fi
+          echo "UFS QEMU smoke: synthetic 64 MiB LU, lga-qemu, read-only, step 4 (NOP + READ CAPACITY); no IPSW." >> out-frankel/BUILD-INFO.txt
+
       - name: Prepare and hash artifacts
         if: always()
         run: |
           mkdir -p out-frankel
-          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log; do
+          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log; do
             if [ -f "$f" ]; then cp "$f" out-frankel/; fi
           done
+          if [ -f out-frankel/hakios-kernel-ufs ]; then
+            (cd out-frankel && sha256sum hakios-kernel hakios-kernel-ufs mach.development.bcm2837 mach.development.bcm2837.unstripped > KERNEL-SHA256SUMS)
+          fi
           if find out-frankel -maxdepth 1 -type f -print -quit | grep -q .; then
             (cd out-frankel && sha256sum * > SHA256SUMS)
           fi
