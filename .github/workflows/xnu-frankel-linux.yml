@@ -234,7 +234,7 @@ jobs:
           header_version = struct.unpack_from("<I", image, 40)[0]
           assert header_version == 4, f"expected boot header v4, got {header_version}"
           assert kernel_size > 0 and ramdisk_size > 0, "empty kernel or ramdisk"
-          assert b"cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60\\0" in image, "RAM probe boot arguments missing from XNUP"
+          assert b"cpus=8 bootcpu=2 hello_wait=90 loader_return_after=60\0" in image, "RAM probe boot arguments missing from XNUP"
           print(f"boot image header verified: v{header_version}, kernel={kernel_size}, ramdisk={ramdisk_size}, total={len(image)}")
           PY
             PROBE="out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-ram-only-probe.img"
