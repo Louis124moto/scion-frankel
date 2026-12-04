@@ -13,6 +13,7 @@ on:
       - 'devices/**'
       - 'drivers/**'
       - 'profiles/**'
+      - 'qemu/**'
       - 'socs/**'
       - 'tools/**'
       - 'userland/**'
@@ -245,7 +246,7 @@ jobs:
           KERNEL_LOG=frankel-ufs-build.log tools/make-kernel.sh -j"$(nproc)"
           cp hakios-kernel out-frankel/hakios-kernel-ufs
           OUT="$RUNNER_TEMP/frankel-ufs-qemu" KERNEL="$PWD/hakios-kernel" \
-            qemu/run-lga-ufs-smoke.sh 60 > frankel-ufs-qemu.log 2>&1 || true
+            bash qemu/run-lga-ufs-smoke.sh 60 > frankel-ufs-qemu.log 2>&1 || true
           cat frankel-ufs-qemu.log
           grep -q 'CurrentEL=1' frankel-ufs-qemu.log
           grep -q 'ufs: own: lga-qemu: step 4 of 5' frankel-ufs-qemu.log
@@ -264,7 +265,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out-frankel
-          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log; do
+          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log; do
             if [ -f "$f" ]; then cp "$f" out-frankel/; fi
           done
           if [ -f out-frankel/hakios-kernel-ufs ]; then
