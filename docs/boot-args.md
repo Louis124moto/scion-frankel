@@ -2,7 +2,7 @@
 
 Made by `tools/boot-args.py --markdown`; CI fails if it is out of date with the source (`tools/boot-args.py --check`).
 
-Every argument that the kernel, the loader or user space of this port reads, and which file reads it. **729 arguments**: 622 read by the kernel, 24 by the loader, 103 by user space (one is read in more than one place).
+Every argument that the kernel, the loader or user space of this port reads, and which file reads it. **730 arguments**: 623 read by the kernel, 24 by the loader, 103 by user space (one is read in more than one place).
 
 This is a catalogue of what exists and who reads it, not a manual. What an argument means is in the head of the file that reads it. The stable switches have a symbol in the configuration (`tools/hakios-config.py help SYMBOL`, `docs/configs.md`); the rest are the knobs of bring-up (a driver's steps, pauses, traces, test modes) and can change with the driver. Any of them can be given in a configuration with `CONFIG_BOOTARGS="name=value ..."`, which checks that each name is in this list. What the arguments of the two Metal paths do: [Metal on the Adreno](reference/metal.md#boot-arguments).
 
@@ -419,7 +419,7 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `touchscreen` | K | `hakios.buttons.c`, `hakios.goodix.c` | `CONFIG_TOUCHSCREEN` |  |
 | `virtio_input` | K | `hakios.virtio_input.c` | `CONFIG_VIRTIO_INPUT` |  |
 
-## Storage and APFS (59)
+## Storage and APFS (60)
 
 | Argument | Layer | Read by | Configuration | Set by |
 |---|---|---|---|---|
@@ -453,6 +453,7 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `apfs_write_byte` | K | `hakios.apfs_check.c` | `CONFIG_APFS_WRITE_BYTE` |  |
 | `apfs_write_len` | K | `hakios.apfs_check.c` | `CONFIG_APFS_WRITE_LEN` |  |
 | `apfs_write_path` | K | `hakios.apfs_check.c` | `CONFIG_APFS_WRITE_PATH` |  |
+| `filevol_qemu_test` | K | `hakios.filevol.c` | `CONFIG_FILEVOL_QEMU_TEST` |  |
 | `sdcard` | K | `hakios.exynos_sd.c` | `CONFIG_SDCARD` |  |
 | `system_apfs` | KU | `hakios.filevol.c`, `hakios.ufs.c`, `init.c` | `CONFIG_SYSTEM_APFS` |  |
 | `ufs` | KL | `hakios.ufs.c`, `loader.c` | `CONFIG_UFS` |  |
@@ -471,7 +472,7 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `ufs_native_ro` | KU | `hakios.filevol.c`, `hakios.ufs.c`, `hakios.ufshc.c`, `hakios.ufshc.lga.h`, `init.c` | `CONFIG_UFS_NATIVE_RO` |  |
 | `ufs_native_slots` | K | `hakios.ufshc.c` | `CONFIG_UFS_NATIVE_SLOTS` |  |
 | `ufs_native_soak` | K | `hakios.ufs.c` | `CONFIG_UFS_NATIVE_SOAK` |  |
-| `ufs_native_soc` | K | `hakios.ufs.c`, `hakios.ufshc.c` | `CONFIG_UFS_NATIVE_SOC` |  |
+| `ufs_native_soc` | K | `hakios.filevol.c`, `hakios.ufs.c`, `hakios.ufshc.c` | `CONFIG_UFS_NATIVE_SOC` |  |
 | `ufs_native_spin` | K | `hakios.ufshc.c` | `CONFIG_UFS_NATIVE_SPIN` |  |
 | `ufs_native_step` | K | `hakios.ufshc.c` | `CONFIG_UFS_NATIVE_STEP` |  |
 | `ufs_native_test` | K | `hakios.ufs.c` | `CONFIG_UFS_NATIVE_TEST` |  |

@@ -262,6 +262,7 @@ FBSCALE	arg	fbscale	GPU and display	k	MiniIOMobileFramebuffer.cpp	the same point
 FBSUBTYPE	arg	fbsubtype	GPU and display	k	MiniIOMobileFramebuffer.cpp	
 FBTRACE	arg	fbtrace	GPU and display	k	MiniIOMobileFramebuffer.cpp	log the first N calls of every selector (default 3)
 FBWIDTH	arg	fbwidth	GPU and display	ku	MiniIOMobileFramebuffer.cpp,inject_sb.c	
+FILEVOL_QEMU_TEST	arg	filevol_qemu_test	Storage and APFS	k	hakios.filevol.c	on lga-qemu, verify one mapped 4 KiB write and an unmapped-block refusal
 FP_S9	arg	fp_s9	User space	k	hakios.exynos_iris.c	
 FPS_LOG	arg	fps_log	GPU and display	k	MiniIOMobileFramebuffer.cpp,hakios.ufs.c	a line a second while frames come ("fps: ...", in the loader's log and the kernel's): swaps
 GAMUT	arg	gamut	Loader	l	loader.c	
@@ -598,7 +599,7 @@ UFS_NATIVE_LOG	arg	ufs_native_log	Storage and APFS	k	hakios.ufs.c
 UFS_NATIVE_RO	arg	ufs_native_ro	Storage and APFS	ku	hakios.filevol.c,hakios.ufs.c,hakios.ufshc.c,hakios.ufshc.lga.h,init.c	Explicitly setting 1 forces all UFS writes off; explicitly setting 0 permits only the validated filevol extent window
 UFS_NATIVE_SLOTS	arg	ufs_native_slots	Storage and APFS	k	hakios.ufshc.c	
 UFS_NATIVE_SOAK	arg	ufs_native_soak	Storage and APFS	k	hakios.ufs.c	
-UFS_NATIVE_SOC	arg	ufs_native_soc	Storage and APFS	k	hakios.ufs.c,hakios.ufshc.c	the controller own mode takes: pci (QEMU's, the default), sm7325, exynos9810, lga (the Pixel 10; read only except validated filevol extents), lga-qemu
+UFS_NATIVE_SOC	arg	ufs_native_soc	Storage and APFS	k	hakios.filevol.c,hakios.ufs.c,hakios.ufshc.c	the controller own mode takes: pci (QEMU's, the default), sm7325, exynos9810, lga (the Pixel 10; read only except validated filevol extents), lga-qemu
 UFS_NATIVE_SPIN	arg	ufs_native_spin	Storage and APFS	k	hakios.ufshc.c	
 UFS_NATIVE_STEP	arg	ufs_native_step	Storage and APFS	k	hakios.ufshc.c	own mode goes as far as step N: 1 look, 2 the link, 3 NOP OUT, 4 READ CAPACITY, 5 all (the GPTs)
 UFS_NATIVE_TEST	arg	ufs_native_test	Storage and APFS	k	hakios.ufs.c	own mode's test at start: the refusals, and writes put back (2: one block left written)

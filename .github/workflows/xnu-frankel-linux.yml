@@ -339,11 +339,21 @@ jobs:
           fi
           echo "UFS QEMU smoke: synthetic 64 MiB LU, lga-qemu, read-only, step 4 (NOP + READ CAPACITY); no IPSW." >> out-frankel/BUILD-INFO.txt
 
+      - name: Test extent-confined filevol writes on a synthetic QEMU UFS disk
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/frankel-filevol-qemu" python3 qemu/filevol-write-test.py 2>&1 | tee frankel-filevol-qemu.log
+          grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back' "$RUNNER_TEMP/frankel-filevol-qemu/run/filevol-qemu.log"
+          grep -q 'filevol-write-test: synthetic QEMU UFS changed only the one mapped 4 KiB file extent' frankel-filevol-qemu.log
+          cp "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" out-frankel/filevol-qemu-ufs-lun0.img
+          cp "$RUNNER_TEMP/frankel-filevol-qemu/run/filevol-qemu.log" out-frankel/filevol-qemu.log
+          echo "Filevol QEMU test: one mapped 4 KiB userdata extent written, flushed and read back; an unmapped block was refused before issue; host-side comparison found no other changed bytes." >> out-frankel/BUILD-INFO.txt
+
       - name: Prepare and hash artifacts
         if: always()
         run: |
           mkdir -p out-frankel
-          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log; do
+          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh qemu/filevol-write-test.py userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
             if [ -f "$f" ]; then cp "$f" out-frankel/; fi
           done
           if [ -f out-frankel/hakios-kernel-ufs ]; then
