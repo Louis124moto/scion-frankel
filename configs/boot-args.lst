@@ -629,7 +629,7 @@ ufs_native_h8exit	k
 ufs_native_hang	k
 ufs_native_leave	k
 ufs_native_log	k
-ufs_native_ro	k
+ufs_native_ro	ku
 ufs_native_slots	k
 ufs_native_soak	k
 ufs_native_soc	k
