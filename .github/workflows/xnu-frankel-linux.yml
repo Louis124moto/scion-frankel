@@ -269,8 +269,8 @@ jobs:
             MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
               AVB_KEY="$KEY" AVB_PARTITION_SIZE=67108864 UEFI_TARGET=frankel \
               python3 mkxnuimg.py -p "$PAYLOAD" -o "$IMAGE"
-            python3 "$AVB/avbtool.py" info_image --image "$IMAGE"
-            python3 "$AVB/avbtool.py" verify_image --image "$IMAGE" --key "$KEY"
+            python3 "$AOSP_AVBTOOL" info_image --image "$IMAGE"
+            python3 "$AOSP_AVBTOOL" verify_image --image "$IMAGE" --key "$KEY"
             python3 - "$IMAGE" <<'PY'
           import struct, sys
           image = open(sys.argv[1], "rb").read()
