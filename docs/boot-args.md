@@ -454,7 +454,6 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `apfs_write_len` | K | `hakios.apfs_check.c` | `CONFIG_APFS_WRITE_LEN` |  |
 | `apfs_write_path` | K | `hakios.apfs_check.c` | `CONFIG_APFS_WRITE_PATH` |  |
 | `filevol_qemu_test` | K | `hakios.filevol.c` | `CONFIG_FILEVOL_QEMU_TEST` |  |
-| `filevol_selftest` | U | `init.c` |  |  |
 | `sdcard` | K | `hakios.exynos_sd.c` | `CONFIG_SDCARD` |  |
 | `system_apfs` | KU | `hakios.filevol.c`, `hakios.ufs.c`, `init.c` | `CONFIG_SYSTEM_APFS` |  |
 | `ufs` | KL | `hakios.ufs.c`, `loader.c` | `CONFIG_UFS` |  |
@@ -719,6 +718,7 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `cs_relax_platform_task_ports` | K | `1002-avf-security-level.patch` | `CONFIG_CS_RELAX_PLATFORM_TASK_PORTS` |  |
 | `dl_max` | U | `inject_sb.c` | `CONFIG_DL_MAX` |  |
 | `fb_psr` | K | `hakios.exynos_dpu.c` | `CONFIG_FB_PSR` |  |
+| `filevol_selftest` | U | `init.c` |  |  |
 | `fp_s9` | K | `hakios.exynos_iris.c` | `CONFIG_FP_S9` |  |
 | `gl` | U | `inject.c`, `inject_sb.c` | `CONFIG_GL` |  |
 | `glcompile` | U | `inject.c` | `CONFIG_GLCOMPILE` |  |
