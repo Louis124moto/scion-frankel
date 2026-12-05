@@ -315,11 +315,14 @@ jobs:
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/frankel-filevol-qemu" python3 qemu/filevol-write-test.py 2>&1 | tee frankel-filevol-qemu.log
-          grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back' "$RUNNER_TEMP/frankel-filevol-qemu/run/filevol-qemu.log"
-          grep -q 'filevol-write-test: synthetic QEMU UFS changed only the one mapped 4 KiB file extent' frankel-filevol-qemu.log
+          grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA' frankel-filevol-qemu.log
+          grep -q 'FILEVOL-APFS-TEST: PASS write/read/unlink through the file-backed APFS root' frankel-filevol-qemu.log
+          grep -q '\[ ok \] mount the file-backed system image read-write within its mapped extents' frankel-filevol-qemu.log
+          grep -q 'filevol-write-test: synthetic QEMU UFS changed only within the mapped APFS file extent' frankel-filevol-qemu.log
           cp "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" out-frankel/filevol-qemu-ufs-lun0.img
+          cp "$RUNNER_TEMP/frankel-filevol-qemu/root.apfs" out-frankel/filevol-root.apfs
           cp "$RUNNER_TEMP/frankel-filevol-qemu/run/filevol-qemu.log" out-frankel/filevol-qemu.log
-          echo "Filevol QEMU test: one mapped 4 KiB userdata extent written, flushed and read back; an unmapped block was refused before issue; host-side comparison found no other changed bytes." >> out-frankel/BUILD-INFO.txt
+          echo "Filevol QEMU integration: the kernel mounted the APFS image from a bounded userdata extent read-write, wrote/read/unlinked a file through APFS, restored the raw UFS write-test block, refused an unmapped LBA, and the host disk diff stayed inside the mapped APFS file extent." >> out-frankel/BUILD-INFO.txt
 
       - name: Prepare and hash artifacts
         if: always()
