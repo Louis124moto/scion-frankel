@@ -7,6 +7,8 @@
 
 This file tracks engineering work, not assumed capabilities. A task is complete only with a reproducible check or a device log appropriate to that task.
 
+**User implementation rule (2026-12-05):** do not add or build display-only test images, colour-band probes, frame-kick demos, placeholder screens, or temporary UI paths. Implement the complete production display stack directly (panel, framebuffer, display controller, frame scheduling, GPU integration and touch/input integration where required), then test that implementation as a whole. If a hardware fact is genuinely unknown and blocks a safe design, ask the user before making an irreversible or speculative choice. Keep diagnostic logging and non-display automated tests; they are not substitutes for complete drivers.
+
 ## Current verified baseline
 
 - [x] The common kernel repository is accessible as `Louis124moto/scion-frankel`; default branch is `main`, with push permission.
@@ -66,15 +68,15 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 - [x] Run `audit-image.py` on the Frankel no-storage config and UFS read-only config; both audits passed in trial `47197577895`. The shim source audit also passed.
 - [x] Validate Android boot-image v4 + AVB packaging. CI pins the AOSP-derived `mkbootimg.py` and `avbtool.py`, uses a placeholder identity and ephemeral test key, verifies the Android v4 header, AVB footer/signature and partition digest, then deletes the image and private key. Run `47443914986` passed. This is a packaging smoke test only, not a Darwin image for the phone; a real image still requires the user's local IPSW identity.
-- [x] Build both display probes in Frankel CI run `47549569288` from main commit `bfd8380fe4397af9be55e84d054fdd575bd8d58e`; the job passed the no-storage audit and uploaded both 64 MiB images plus `DISPLAY-PROBE-INFO.txt`, `BUILD-INFO.txt`, and `SHA256SUMS` in artifact `xnu-ios165-frankel-qemu` (artifact digest `22c8315610870b976e66b8894bc96494aa833b3787186a0bff25ea9bebf5f8a0`). This is image-build evidence only; neither image has been run on a phone.
+- [x] Historical display-probe images were built in run `47549569288`; they are not product features and are not accepted as display-driver validation. Per the user rule, no further display-only probes are to be built or run.
 - [ ] Produce the no-storage XNU 8796 RAM-root image; confirm the audit rejects every storage-write route.
 - [ ] Use only `fastboot boot` for the first tests. Never use `fastboot flash` or `fastboot erase`.
-- [ ] Collect the shim/loader/kernel logs, framebuffer observations, CPU feature report, and ramoops output.
+- [ ] Collect the shim/loader/kernel logs, CPU feature report, and ramoops output. Do not use a colour-band or placeholder-screen probe; display evidence comes from the completed production display stack.
 - [x] Validate the firmware-free UFS QEMU smoke test: `qemu/run-lga-ufs-smoke.sh` attached a synthetic 64-MiB UFS logical unit read-only on the host and ran `frankel_ufs_defconfig` with `ufs_native_soc=lga-qemu`, `ufs_native_ro=1`, `ufs_native_step=4`. Run `47445504132` passed: QEMU's controller answered NOP OUT with NOP IN, returned the LUN 0 descriptor and 16,384 × 4,096-byte capacity, then XNU kept PID 1 alive through loader return without panic. This tests QEMU's UFS controller, not the physical Pixel UFS host. No GPT, cold-start, IPSW or host-disk writes. Do not build or run the cold-start UFS path without a separate review of its hardware side effects.
 
 ## Phase 4 — hardware drivers, one subsystem at a time
 
-- [ ] Display: prove framebuffer discovery and command-mode frame kick on the real panel.
+- [ ] Display: implement the complete Pixel 10 display path (ABL hand-off, framebuffer ownership/mapping, panel command-mode sequencing, DPU programming, frame scheduling/presentation, backlight and power sequencing). Do not build test-only screens or frame-kick probes; validate the integrated driver only after the complete path exists.
 - [ ] CPU: verify PSCI and core topology on real Tensor G5 cores; start conservatively and only enable cores supported by observed logs.
 - [ ] UFS: validate ABL hand-off and read-only I/O; preserve the write prohibition.
 - [ ] Touch: research and implement the FocalTech SPI / AOC shared-bus path from compatible, license-reviewed sources.
@@ -165,4 +167,6 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 - 2026-12-05: full `check` workflow run `47575086357` completed successfully on commit `5cf4450`; the full check job passed, including the UFS command/whitelist mutation suite (step 54) and APFS tools self-test (step 57). This validates host-side policy and regression tests, not the QEMU filevol write path.
 
-- Next: complete the dedicated Frankel workflow's read-only UFS QEMU step, then the synthetic filevol write/read-back test; record artifact hashes and logs; rerun the dedicated workflow on the corrected host-test commit if necessary; then update the external Frankel audit. Keep all physical storage writes out of scope until synthetic QEMU evidence passes; then review the exact first-boot procedure separately.
+- Next: run the corrected synthetic filevol test with `ufs_native_step=5` so the kernel reads LBA 0/GPT before `hakios_filevol_init()`; require explicit log evidence that `/dev/filevol` is writable only within mapped extents, the in-range write/read-back passes, the unmapped LBA is refused, and the host disk diff contains no other changes. Then rerun the full check suite and update the external Frankel audit. Keep all physical storage writes out of scope until synthetic QEMU evidence passes; review the exact first-boot procedure separately.
+
+- 2026-12-05: user rule: no more display-only test images, colour bands, placeholder screens or frame-kick demos. Implement the complete production display stack before testing it. Removed the display-probe image-generation step from `.github/workflows/xnu-frankel-linux.yml`; historical probe code/artifacts are not treated as product functionality. Diagnostic logs and non-display tests remain allowed.
