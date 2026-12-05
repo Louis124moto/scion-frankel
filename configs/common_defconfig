@@ -282,7 +282,7 @@ CONFIG_HAKIOS_BRCMFMAC=y
 # CONFIG_SYSSLEEP is not set
 
 #
-# Storage and APFS (58)
+# Storage and APFS (59)
 #
 
 # the phone's storage: 1 a survey, read only; 2 the loader's block service, through which the kernel reads it (the ...
@@ -387,6 +387,9 @@ CONFIG_UFS=2
 # the microSD slot looked at (1) or read, read only (2); off by default
 # CONFIG_SDCARD is not set
 
+# filevol selects /dev/filevol, a userdata file with an extent-checked writer
+# CONFIG_SYSTEM_APFS is not set
+
 # what one request through the loader costs, by size
 # CONFIG_UFS_BENCH is not set
 
@@ -423,7 +426,7 @@ CONFIG_UFS=2
 # read by hakios.ufs.c (kernel)
 # CONFIG_UFS_NATIVE_LOG is not set
 
-# read by hakios.ufs.c, hakios.ufshc.lga.h (kernel)
+# Explicitly setting 1 forces all UFS writes off; explicitly setting 0 permits only the validated filevol extent window
 # CONFIG_UFS_NATIVE_RO is not set
 
 # read by hakios.ufshc.c (kernel)
@@ -432,7 +435,7 @@ CONFIG_UFS=2
 # read by hakios.ufs.c (kernel)
 # CONFIG_UFS_NATIVE_SOAK is not set
 
-# the controller own mode takes: pci (QEMU's, the default), sm7325, exynos9810, lga (the Pixel 10's, read only), ...
+# the controller own mode takes: pci (QEMU's, the default), sm7325, exynos9810, lga (the Pixel 10; read only except ...
 # CONFIG_UFS_NATIVE_SOC is not set
 
 # read by hakios.ufshc.c (kernel)
@@ -1717,7 +1720,7 @@ CONFIG_MODEM_AGAIN=y
 # CONFIG_UFS_WRITE_GUID is not set
 
 #
-# User space (209)
+# User space (208)
 #
 
 # Star2's primary rear camera (S5K2L3): 2 powers it up at boot as its stream would, reads its ID and revision, powers ...
@@ -2289,9 +2292,6 @@ CONFIG_MODEM_AGAIN=y
 
 # read by inject_sb.c (user space)
 # CONFIG_SWITCHER_WALLPAPER is not set
-
-# the root is to be the big system image (userland/system.apfs, a RAM boot's md0) on /dev/DEV, read
-# CONFIG_SYSTEM_APFS is not set
 
 # read by hakios.systrace.c (kernel)
 # CONFIG_SYSTRACE_NAME is not set
