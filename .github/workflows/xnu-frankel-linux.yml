@@ -311,7 +311,7 @@ jobs:
           fi
           echo "UFS QEMU smoke: synthetic 64 MiB LU, lga-qemu, read-only, step 4 (NOP + READ CAPACITY); no IPSW." >> out-frankel/BUILD-INFO.txt
 
-      - name: Test extent-confined filevol writes on a synthetic QEMU UFS disk
+      - name: Boot and write through a file-backed APFS root on synthetic QEMU UFS
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/frankel-filevol-qemu" python3 qemu/filevol-write-test.py 2>&1 | tee frankel-filevol-qemu.log
