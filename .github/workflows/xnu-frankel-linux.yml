@@ -134,7 +134,9 @@ jobs:
           key: xnu-deps-src-${{ hashFiles('xnu-deps/setup.sh') }}
 
       - name: Apply the iOS 16.5 XNU tree
-        run: xnu/apply.sh
+        run: |
+          set -o pipefail
+          xnu/apply.sh 2>&1 | tee frankel-apply.log
 
       - name: Set up XNU dependencies
         run: |
@@ -142,8 +144,9 @@ jobs:
 
       - name: Sync and validate the pinned Pixel 10 repositories
         run: |
-          python3 tools/hakios-device.py sync frankel lga
-          python3 tools/hakios-device.py check frankel lga
+          set -o pipefail
+          python3 tools/hakios-device.py sync frankel lga 2>&1 | tee frankel-sync.log
+          python3 tools/hakios-device.py check frankel lga 2>&1 | tee frankel-sync-check.log
 
       - name: Select Frankel on iOS 16.5 and audit storage policy
         run: |
@@ -160,7 +163,8 @@ jobs:
 
       - name: Audit, test and build the Tensor G5 shim
         run: |
-          make -C socs/lga/shim audit-test
+          set -o pipefail
+          make -C socs/lga/shim audit-test 2>&1 | tee frankel-shim-test.log
           make -C socs/lga/shim test
           make -C socs/lga/shim
 
@@ -202,10 +206,11 @@ jobs:
       - name: Build the display probes with and without frame kick
         run: |
           set -euo pipefail
+          set -o pipefail
           MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
-            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img -P 10
+            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img -P 10 2>&1 | tee frankel-probe-nokick.log
           MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
-            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img -P 10 -K
+            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img -P 10 -K 2>&1 | tee frankel-probe-kick.log
           cat > out-frankel/DISPLAY-PROBE-INFO.txt <<'EOF'
           TEST-ONLY DISPLAY PROBES - NOT A PRODUCTION IOS IMAGE. NEVER fastboot flash ONE.
           Target: Google Pixel 10 (frankel), unlocked bootloader; fastboot boot only.
@@ -336,6 +341,34 @@ jobs:
           if find out-frankel -maxdepth 1 -type f -print -quit | grep -q .; then
             (cd out-frankel && sha256sum * > SHA256SUMS)
           fi
+
+      - name: Publish failure diagnostics to the ci-failure-logs branch
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p ci-logs
+          curl -sL --fail -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
+            -o "ci-logs/run-${GITHUB_RUN_ID}-all.zip" || true
+          for f in frankel-apply.log frankel-sync.log frankel-sync-check.log frankel-shim-test.log \
+                   frankel-probe-nokick.log frankel-probe-kick.log frankel-build.log frankel-qemu.log \
+                   frankel-ufs-build.log frankel-ufs-qemu.log; do
+            if [ -f "$f" ]; then cp "$f" "ci-logs/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
+          done
+          ls xnu-deps/*.log > /dev/null 2>&1 && cp xnu-deps/*.log ci-logs/ || true
+          {
+            echo "run: $GITHUB_RUN_ID"
+            echo "commit: $GITHUB_SHA"
+            echo "event: $GITHUB_EVENT_NAME"
+            echo "job: $GITHUB_JOB"
+          } > "ci-logs/run-${GITHUB_RUN_ID}.meta"
+          git config user.name "ci-log-bot"
+          git config user.email "noreply@github.com"
+          git add -f ci-logs
+          git commit -qm "ci: failure diagnostics for run ${GITHUB_RUN_ID} (${GITHUB_SHA})" || true
+          git push -q -f origin "HEAD:refs/heads/ci-failure-logs" || true
 
       - uses: actions/upload-artifact@v4
         if: always()
