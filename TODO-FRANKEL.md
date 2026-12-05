@@ -115,6 +115,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 ## Work log
 
 - 2026-12-05: started the file-volume implementation with `tools/filevol-extents.py`, a fail-closed FIEMAP exporter that converts a dense, aligned file map to absolute UFS LU LBAs and hashes the canonical JSON map. Seven synthetic safety cases pass and the test is in the full check workflow. A local FIEMAP ioctl attempt was denied by Android (`EPERM`), so the real ioctl still needs validation in the offline RAM-recovery environment. The loader currently passes the payload command line only; a structured extent-map handoff is still required before kernel integration.
+- 2026-12-05: resolved the structured handoff without changing XNUP or the boot command line: `FILEVOL_EXTENTS=FILE` now embeds the manifest as `/share/system-extents.json` in `root.apfs` (`md1`). A synthetic APFS pack/read check proves the bytes survive the RAM image and are readable at that path. Kernel parsing and the file-backed device remain outstanding.
 
 - 2026-12-05: Frankel CI run `47549569288` succeeded on `bfd8380fe4397af9be55e84d054fdd575bd8d58e`. It built both 64 MiB display probes (without a frame kick and with one), passed the image audit for each, and uploaded them with provenance and `SHA256SUMS` in artifact `xnu-ios165-frankel-qemu` (artifact SHA-256 `22c8315610870b976e66b8894bc96494aa833b3787186a0bff25ea9bebf5f8a0`). This completes probe generation, not physical-panel validation.
 
