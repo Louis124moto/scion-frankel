@@ -114,6 +114,8 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 ## Work log
 
+- 2026-12-05: started the file-volume implementation with `tools/filevol-extents.py`, a fail-closed FIEMAP exporter that converts a dense, aligned file map to absolute UFS LU LBAs and hashes the canonical JSON map. Seven synthetic safety cases pass and the test is in the full check workflow. A local FIEMAP ioctl attempt was denied by Android (`EPERM`), so the real ioctl still needs validation in the offline RAM-recovery environment. The loader currently passes the payload command line only; a structured extent-map handoff is still required before kernel integration.
+
 - 2026-12-05: Frankel CI run `47549569288` succeeded on `bfd8380fe4397af9be55e84d054fdd575bd8d58e`. It built both 64 MiB display probes (without a frame kick and with one), passed the image audit for each, and uploaded them with provenance and `SHA256SUMS` in artifact `xnu-ios165-frankel-qemu` (artifact SHA-256 `22c8315610870b976e66b8894bc96494aa833b3787186a0bff25ea9bebf5f8a0`). This completes probe generation, not physical-panel validation.
 
 - 2026-12-04: completed the pinned XNU 8796.121.2 vs 12377.121.6 FRANKEL audit. Verified that 8796 already contains the LGA GICv4 logic but lacks the iOS 27 SWEET `rd=ufsroot0` root hook; the 16.5 path is config-driven, with a RAM boot root and UFS-backed `system_apfs` secondary mount. The 12377 branch adds the SWEET root hook and `frankel_stubs.c` refusal glue for unsupported S9/Qualcomm paths, plus a STARLTE-derived machine config. Those are not missing Pixel drivers and must not be blindly backported. The common Frankel loader/LGA shim are separate shared integration components.
