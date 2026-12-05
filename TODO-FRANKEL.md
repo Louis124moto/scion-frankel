@@ -66,7 +66,7 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 - [x] Run `audit-image.py` on the Frankel no-storage config and UFS read-only config; both audits passed in trial `47197577895`. The shim source audit also passed.
 - [x] Validate Android boot-image v4 + AVB packaging. CI pins the AOSP-derived `mkbootimg.py` and `avbtool.py`, uses a placeholder identity and ephemeral test key, verifies the Android v4 header, AVB footer/signature and partition digest, then deletes the image and private key. Run `47443914986` passed. This is a packaging smoke test only, not a Darwin image for the phone; a real image still requires the user's local IPSW identity.
-- [ ] Produce the display probe with and without a frame kick; record SHA-256 hashes and the exact source revisions.
+- [x] Build both display probes in Frankel CI run `47549569288` from main commit `bfd8380fe4397af9be55e84d054fdd575bd8d58e`; the job passed the no-storage audit and uploaded both 64 MiB images plus `DISPLAY-PROBE-INFO.txt`, `BUILD-INFO.txt`, and `SHA256SUMS` in artifact `xnu-ios165-frankel-qemu` (artifact digest `22c8315610870b976e66b8894bc96494aa833b3787186a0bff25ea9bebf5f8a0`). This is image-build evidence only; neither image has been run on a phone.
 - [ ] Produce the no-storage XNU 8796 RAM-root image; confirm the audit rejects every storage-write route.
 - [ ] Use only `fastboot boot` for the first tests. Never use `fastboot flash` or `fastboot erase`.
 - [ ] Collect the shim/loader/kernel logs, framebuffer observations, CPU feature report, and ramoops output.
@@ -113,6 +113,8 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 5. **GPU licensing/support:** the exact DXT BVNC `71.2.2448.1212` is absent from Mesa's published PowerVR support table. The official Mesa documentation lists other Rogue BVNCs, not this DXT target. The public `TheAndersMadsen/ios-on-pixel-10` repository is a useful read-only hardware reference but has no repository-wide LICENSE file; do not copy code without path-specific licensing permission. The public `freesilicon/mesa` fork's checked-in PowerVR documentation likewise does not list this BVNC as supported.
 
 ## Work log
+
+- 2026-12-05: Frankel CI run `47549569288` succeeded on `bfd8380fe4397af9be55e84d054fdd575bd8d58e`. It built both 64 MiB display probes (without a frame kick and with one), passed the image audit for each, and uploaded them with provenance and `SHA256SUMS` in artifact `xnu-ios165-frankel-qemu` (artifact SHA-256 `22c8315610870b976e66b8894bc96494aa833b3787186a0bff25ea9bebf5f8a0`). This completes probe generation, not physical-panel validation.
 
 - 2026-12-04: completed the pinned XNU 8796.121.2 vs 12377.121.6 FRANKEL audit. Verified that 8796 already contains the LGA GICv4 logic but lacks the iOS 27 SWEET `rd=ufsroot0` root hook; the 16.5 path is config-driven, with a RAM boot root and UFS-backed `system_apfs` secondary mount. The 12377 branch adds the SWEET root hook and `frankel_stubs.c` refusal glue for unsupported S9/Qualcomm paths, plus a STARLTE-derived machine config. Those are not missing Pixel drivers and must not be blindly backported. The common Frankel loader/LGA shim are separate shared integration components.
 
