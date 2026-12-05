@@ -315,9 +315,10 @@ jobs:
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/frankel-filevol-qemu" python3 qemu/filevol-write-test.py 2>&1 | tee frankel-filevol-qemu.log
-          grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA' frankel-filevol-qemu.log
-          grep -q 'FILEVOL-APFS-TEST: PASS write/read/unlink through the file-backed APFS root' frankel-filevol-qemu.log
-          grep -q '\[ ok \] mount the file-backed system image read-write within its mapped extents' frankel-filevol-qemu.log
+          QEMU_LOG="$RUNNER_TEMP/frankel-filevol-qemu/run/filevol-qemu.log"
+          grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA' "$QEMU_LOG"
+          grep -q 'FILEVOL-APFS-TEST: PASS write/read/unlink through the file-backed APFS root' "$QEMU_LOG"
+          grep -q '\\[ ok \\] mount the file-backed system image read-write within its mapped extents' "$QEMU_LOG"
           grep -q 'filevol-write-test: synthetic QEMU UFS changed only within the mapped APFS file extent' frankel-filevol-qemu.log
           cp "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" out-frankel/filevol-qemu-ufs-lun0.img
           cp "$RUNNER_TEMP/frankel-filevol-qemu/root.apfs" out-frankel/filevol-root.apfs
