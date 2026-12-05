@@ -375,7 +375,7 @@ jobs:
             -o "ci-logs/run-${GITHUB_RUN_ID}-all.zip" || true
           for f in frankel-apply.log frankel-sync.log frankel-sync-check.log frankel-shim-test.log \
                    frankel-probe-nokick.log frankel-probe-kick.log frankel-packaging.log frankel-build.log frankel-qemu.log \
-                   frankel-ufs-build.log frankel-ufs-qemu.log; do
+                   frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
             if [ -f "$f" ]; then cp "$f" "ci-logs/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
           done
           ls xnu-deps/*.log > /dev/null 2>&1 && cp xnu-deps/*.log ci-logs/ || true
