@@ -213,34 +213,6 @@ jobs:
           xnuloader/build.sh
           make hello
 
-      - name: Build the display probes with and without frame kick
-        run: |
-          set -euo pipefail
-          set -o pipefail
-          MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
-            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img -P 10 2>&1 | tee frankel-probe-nokick.log
-          MKBOOTIMG="$AOSP_MKBOOTIMG" AVBTOOL="$AOSP_AVBTOOL" \
-            bash devices/frankel/mkimage.sh -o out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img -P 10 -K 2>&1 | tee frankel-probe-kick.log
-          cat > out-frankel/DISPLAY-PROBE-INFO.txt <<'EOF'
-          TEST-ONLY DISPLAY PROBES - NOT A PRODUCTION IOS IMAGE. NEVER fastboot flash ONE.
-          Target: Google Pixel 10 (frankel), unlocked bootloader; fastboot boot only.
-          nokick image: the Tensor G5 shim alone (scion.probe=10): it reads the display controller,
-          paints four bands over about 8 s, starts no frame, holds 10 s and restarts.
-          kick image: the same with one frame started (scion.kick=1) between the third and fourth band.
-          Expected on-screen results and log recovery: FIRST-TEST.md in the pinned device repository
-          (Scion-Project/scion-frankel, revision pinned in devices/manifest.conf).
-          The shim log goes to the ramoops RAM zone (0x95200000), read after the restart in Android as root.
-          These probes have never run on a physical Pixel 10. They write nothing to the phone by design:
-          the build-time audit (devices/frankel/audit-image.py --shim, socs/lga/shim/audit.py) refuses any
-          storage-write path, and the AVB test key is ephemeral.
-          EOF
-          {
-            echo "Display probe nokick: TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img (shim alone, four bands, no frame started, hold 10 s)"
-            echo "Display probe kick: TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img (shim alone, four bands, one frame started with scion.kick=1, hold 10 s)"
-            echo "mkbootimg source: LineageOS AOSP mirror $AOSP_MKBOOTIMG_REV; avbtool source: LineageOS AOSP mirror $AOSP_AVBTOOL_REV"
-          } >> out-frankel/BUILD-INFO.txt
-          ls -l out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-nokick.img out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-display-probe-kick.img
-
       - name: QEMU boot through the first user process
         run: |
           # Keep PID 1 alive beyond the loader's 60-second return deadline. If hello exits early,
@@ -374,7 +346,7 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
             -o "ci-logs/run-${GITHUB_RUN_ID}-all.zip" || true
           for f in frankel-apply.log frankel-sync.log frankel-sync-check.log frankel-shim-test.log \
-                   frankel-probe-nokick.log frankel-probe-kick.log frankel-packaging.log frankel-build.log frankel-qemu.log \
+                   frankel-packaging.log frankel-build.log frankel-qemu.log \
                    frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
             if [ -f "$f" ]; then cp "$f" "ci-logs/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
           done
