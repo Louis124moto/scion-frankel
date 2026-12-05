@@ -40,6 +40,9 @@ on:
       - 'Makefile'
       - 'xnu-env.sh'
 
+permissions:
+  contents: write
+
 concurrency:
   group: xnu-frankel-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: false
@@ -140,7 +143,8 @@ jobs:
 
       - name: Set up XNU dependencies
         run: |
-          xnu-deps/setup.sh || { for f in xnu-deps/*.log; do echo "== $f"; tail -60 "$f"; done; exit 1; }
+          set -o pipefail
+          xnu-deps/setup.sh 2>&1 | tee frankel-deps.log || { for f in xnu-deps/*.log; do echo "== $f"; tail -60 "$f"; done; exit 1; }
 
       - name: Sync and validate the pinned Pixel 10 repositories
         run: |
@@ -367,8 +371,8 @@ jobs:
           git config user.name "ci-log-bot"
           git config user.email "noreply@github.com"
           git add -f ci-logs
-          git commit -qm "ci: failure diagnostics for run ${GITHUB_RUN_ID} (${GITHUB_SHA})" || true
-          git push -q -f origin "HEAD:refs/heads/ci-failure-logs" || true
+          git commit -qm "ci: failure diagnostics for run ${GITHUB_RUN_ID} (${GITHUB_SHA})"
+          git push -f origin "HEAD:refs/heads/ci-failure-logs" || echo "PUSH FAILED: diagnostics are in the run artifacts only" >&2
 
       - uses: actions/upload-artifact@v4
         if: always()
