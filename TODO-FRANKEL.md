@@ -114,6 +114,8 @@ These are implementation/QEMU results, not claims that the bare-metal port has b
 
 ## Work log
 
+- 2026-12-05: tightened the manifest to identify only Frankel's `userdata` partition, and added `hakios_ufs_partition_info()` so the kernel can compare the saved start LBA, size and block size against the live GPT before it serves the volume. Nine synthetic safety/payload cases pass; this is groundwork for the read-only device, not yet the device itself.
+
 - 2026-12-05: started the file-volume implementation with `tools/filevol-extents.py`, a fail-closed FIEMAP exporter that converts a dense, aligned file map to absolute UFS LU LBAs and hashes the canonical JSON map. Seven synthetic safety cases pass and the test is in the full check workflow. A local FIEMAP ioctl attempt was denied by Android (`EPERM`), so the real ioctl still needs validation in the offline RAM-recovery environment. The loader currently passes the payload command line only; a structured extent-map handoff is still required before kernel integration.
 - 2026-12-05: resolved the structured handoff without changing XNUP or the boot command line: `FILEVOL_EXTENTS=FILE` now embeds the manifest as `/share/system-extents.json` in `root.apfs` (`md1`). A synthetic APFS pack/read check proves the bytes survive the RAM image and are readable at that path. Kernel parsing and the file-backed device remain outstanding.
 
