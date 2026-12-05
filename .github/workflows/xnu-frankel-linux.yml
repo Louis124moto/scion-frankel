@@ -255,6 +255,7 @@ jobs:
       - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
         run: |
           set -euo pipefail
+          exec > >(tee frankel-packaging.log) 2>&1
           PAYLOAD="$RUNNER_TEMP/frankel-ci-test.xnup"
           IMAGE="$RUNNER_TEMP/boot.img"
           KEY="$RUNNER_TEMP/frankel-ci-testkey.pem"
@@ -357,7 +358,7 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
             -o "ci-logs/run-${GITHUB_RUN_ID}-all.zip" || true
           for f in frankel-apply.log frankel-sync.log frankel-sync-check.log frankel-shim-test.log \
-                   frankel-probe-nokick.log frankel-probe-kick.log frankel-build.log frankel-qemu.log \
+                   frankel-probe-nokick.log frankel-probe-kick.log frankel-packaging.log frankel-build.log frankel-qemu.log \
                    frankel-ufs-build.log frankel-ufs-qemu.log; do
             if [ -f "$f" ]; then cp "$f" "ci-logs/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
           done
