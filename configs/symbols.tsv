@@ -555,7 +555,7 @@ SURFTRACE	arg	surftrace	GPU and display	k	MiniIOSurface.cpp	log the first N surf
 SURFTRACE_OF	arg	surftrace_of	GPU and display	k	MiniIOSurface.cpp	
 SWITCHER_WALLPAPER	arg	switcher_wallpaper	User space	u	inject_sb.c	
 SYSSLEEP	arg	syssleep	CPU, memory and boot	k	(patch)	
-SYSTEM_APFS	arg	system_apfs	User space	u	init.c	the root is to be the big system image (userland/system.apfs, a RAM boot's md0) on /dev/DEV, read
+SYSTEM_APFS	arg	system_apfs	User space	ku	hakios.filevol.c,init.c	the root is to be the big system image (userland/system.apfs, a RAM boot's md0) on /dev/DEV, read
 SYSTRACE	arg	systrace	Debugging	k	hakios.exec.c,hakios.systrace.c,user_exception_trace.c	
 SYSTRACE_NAME	arg	systrace_name	User space	k	hakios.systrace.c	
 TEE_PROBE	arg	tee_probe	User space	k	hakios.exynos_tee.c	one read-only MC_FC_INFO (0xFF000002), extended id 0 (MCI_VERSION)
