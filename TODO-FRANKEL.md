@@ -3,7 +3,7 @@
 **Scope:** bring up Scion's bare-metal XNU path exclusively on the Google Pixel 10 (Tensor G5 / `lga`). Other device trees, drivers, configs and tests are retained as read-only engineering references; they are not compatibility targets and must not constrain the Frankel design.
 **Working branch:** `main` only.
 **Baseline inspected:** `8accc9ca1095c0b8cae5fc41e2b40e08a94bf51a` (2026-12-03).
-**Safety boundary:** no partition writes, no flashing, no bootloader changes, no userdata modification. First physical tests must use the audited RAM-only `fastboot boot` images. The Pixel 10 bootloader is already unlocked; do not run an unlock command.
+**Safety boundary:** no partition-wide writes, flashing, wiping, or bootloader changes. The only approved storage-write design is the explicit Frankel filevol route: write only the manifest-validated extents of the preallocated system file in `userdata`; until synthetic QEMU evidence passes, do not attempt any physical-device writes. Preserve all userdata outside that file. First physical boots must use audited RAM-only `fastboot boot` images. The Pixel 10 bootloader is already unlocked; do not run an unlock command.
 
 This file tracks engineering work, not assumed capabilities. A task is complete only with a reproducible check or a device log appropriate to that task.
 

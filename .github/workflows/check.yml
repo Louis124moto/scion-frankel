@@ -42,11 +42,11 @@ jobs:
         run: python3 tools/frankel-audit-test.py
       - name: File-volume FIEMAP extent exporter rejects unsafe mappings
         run: python3 tools/filevol-extents-test.py
-      - name: Provenance - every binary and blob explained, nothing proprietary, nothing writes to the phone
+      - name: Provenance - every binary explained, no proprietary binaries or partition-wide flash paths
         run: |
-          # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and a
-          # promise that the project boots from RAM and does not write to the phone's storage. Every
-          # binary must have a line in tools/provenance.allow saying where it came from.
+          # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and no
+          # partition-level flash or erase path. The opt-in filevol write is confined to one mapped file.
+          # Every binary must have a line in tools/provenance.allow saying where it came from.
           # (This replaces two lines of the form `! git ls-files | grep ...`: bash -e does not stop on
           # a negated pipeline, so the first of them could never fail, and a committed screenshot passed.)
           python3 tools/provenance-check.py

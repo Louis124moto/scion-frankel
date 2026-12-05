@@ -146,6 +146,12 @@ jobs:
           set -o pipefail
           xnu-deps/setup.sh 2>&1 | tee frankel-deps.log || { for f in xnu-deps/*.log; do echo "== $f"; tail -60 "$f"; done; exit 1; }
 
+      - name: Syntax-check the userland filevol root-mount path
+        run: |
+          source xnu-env.sh
+          xnu-clang -arch arm64 -Os -ffreestanding -fno-builtin -Wall -Wextra -Iuserland/libmini \
+            -fsyntax-only userland/src/init.c
+
       - name: Sync and validate the pinned Pixel 10 repositories
         run: |
           set -o pipefail
