@@ -150,7 +150,7 @@ jobs:
         run: |
           source xnu-env.sh
           xnu-clang -arch arm64 -Os -ffreestanding -fno-builtin -Wall -Wextra -Iuserland/libmini \
-            -fsyntax-only userland/src/init.c
+            -fsyntax-only userland/src/init.c userland/src/filevol_test.c userland/src/tree_test.c
 
       - name: Sync and validate the pinned Pixel 10 repositories
         run: |
