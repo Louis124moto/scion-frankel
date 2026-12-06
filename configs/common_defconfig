@@ -384,7 +384,7 @@ CONFIG_UFS=2
 # the file in it, by path from the volume's root
 # CONFIG_APFS_WRITE_PATH is not set
 
-# on lga-qemu, verify one mapped 4 KiB write and an unmapped-block refusal
+# on lga-qemu, verify a mapped write, restore it, then refuse an unmapped block
 # CONFIG_FILEVOL_QEMU_TEST is not set
 
 # the microSD slot looked at (1) or read, read only (2); off by default
