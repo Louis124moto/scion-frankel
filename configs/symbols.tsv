@@ -262,7 +262,7 @@ FBSCALE	arg	fbscale	GPU and display	k	MiniIOMobileFramebuffer.cpp	the same point
 FBSUBTYPE	arg	fbsubtype	GPU and display	k	MiniIOMobileFramebuffer.cpp	
 FBTRACE	arg	fbtrace	GPU and display	k	MiniIOMobileFramebuffer.cpp	log the first N calls of every selector (default 3)
 FBWIDTH	arg	fbwidth	GPU and display	ku	MiniIOMobileFramebuffer.cpp,inject_sb.c	
-FILEVOL_QEMU_TEST	arg	filevol_qemu_test	Storage and APFS	k	hakios.filevol.c	on lga-qemu, verify one mapped 4 KiB write and an unmapped-block refusal
+FILEVOL_QEMU_TEST	arg	filevol_qemu_test	Storage and APFS	k	hakios.filevol.c	on lga-qemu, verify a mapped write, restore it, then refuse an unmapped block
 FILEVOL_SELFTEST	arg	filevol_selftest	User space	u	init.c	write, read and unlink a file through the mounted APFS image (QEMU only)
 FP_S9	arg	fp_s9	User space	k	hakios.exynos_iris.c	
 FPS_LOG	arg	fps_log	GPU and display	k	MiniIOMobileFramebuffer.cpp,hakios.ufs.c	a line a second while frames come ("fps: ...", in the loader's log and the kernel's): swaps
