@@ -1,0 +1,5 @@
+hakios-device: lga: cloning https://github.com/Scion-Project/scion-soc-lga.git
+hakios-device: soc lga at 0a332c35c7a0
+hakios-device: frankel: cloning https://github.com/Scion-Project/scion-frankel.git
+hakios-device: device frankel at 827b93e9a9d2
+hakios-device: 2 repositories synced

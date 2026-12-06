@@ -1,0 +1,6 @@
+fork: /home/runner/work/scion-frankel/scion-frankel/xnu-src/xnu-8796.121.2: https://github.com/Scion-Project/xnu.git scion/xnu-8796 at 745c2ea772bd
+xnu-tree: fetching https://github.com/Scion-Project/xnu.git at 745c2ea772bd
+xnu-tree: fetching Apple's c54f35ca7679 from https://github.com/Scion-Project/xnu.git
+hakios-config: kernel: 46 of 61 drivers built in, from the drivers' defaults (no .config); left out: cs47l93 exynos_camera exynos_iris lga_dpu ssp exynos_mfc m2m_scaler shannon s2mps18_rtc exynos_cpufreq exynos_tee exynos_m3 soc_runtime usb_gadget exynos_usb
+hakios-config: kernel: bsd/conf/files, iokit/conf/files, config/MASTER.hakios, bsd/dev/hakios.drivers.h written
+apply.sh: /home/runner/work/scion-frankel/scion-frankel/xnu-src/xnu-8796.121.2: Scion-Project/xnu 745c2ea772bd + 131 drivers

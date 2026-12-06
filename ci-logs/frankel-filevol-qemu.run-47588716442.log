@@ -1,0 +1,271 @@
+filevol-write-test: missing required kernel evidence: ['[ ok ] the system image is the root, this image on /redwood', 'FILEVOL-APFS-TEST: PASS write/read/unlink through the file-backed APFS root']
+filevol-write-test: QEMU guest log (last 260 lines):
+[    0.413026]: Serial requested, consistent debug disabled or debug boot arg not present, configuring debugging over serial
+[    0.413041]: Initializing serial KDP
+[    0.417256]: iBoot version: iBoot-8422.100.650
+[    0.417314]: iBoot Stage 2 version: 
+[    0.449488]: IONVRAM.cpp:initImageFormat:1364 - NVRAM size is 8192 bytes
+[    0.450254]: IONVRAM.cpp:getNVRAMProperties:1176 - _bankSize=0x2000, _bankCount=0x1, _currentBank=0
+[    0.450983]: IONVRAMCHRPHandler.cpp:unserializeImage:479 - NVRAM : commonPartitionOffset - 0x30, commonPartitionSize - 0x1fd0, systemPartitionOffset - 0xffffffff, systemPartitionSize - 0
+[    0.458564]: minicrypto: registered (md5, sha1, sha2, hmac, aes-ecb/cbc/ctr, hmac-drbg prng); no xts/gcm, no RSA; the ARMv8 crypto instructions in use
+[    0.458875]: ulock_initialize>thread_max=5120, ull_hash_buckets=2048
+[    0.464377]: hakios-kernel: arguments built in: 
+[    0.464569]: hakios-kernel: 10 drivers built in (.config): exynos_dpu lga_dpu perfctl exynos_tmu exynos_poweroff exynos_spi ufs exynos_sd exynos_pcie brcmfmac
+[    0.470315]: calling mpo_policy_init for vnguard
+[    0.470609]: Security policy loaded: Guarded vnode policy (vnguard)
+[    0.470713]: calling mpo_policy_init for AMFI
+[    0.470811]: Security policy loaded: Apple Mobile File Integrity (stand-in) (AMFI)
+[    0.470865]: calling mpo_policy_init for Sandbox
+[    0.470946]: Security policy loaded: Seatbelt sandbox policy (stand-in) (Sandbox)
+[    0.471161]: security: bringup (boot-arg security=full|bringup|off): AMFI stand-in, Sandbox stand-in; privileges by entitlement; dyld freedoms for everyone; code-signing enforcement shared cache only
+[    0.707277]: No POST boot-arg set.
+[    0.723952]: PMRD: PMTraceWorker 0x3f6009926233ec43
+[    0.732273]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 10001)
+[    0.744935]: PMRD: power event 7 args 0x3f6009909600b8c3 0x0
+[    0.745155]: PMRD: power event 7 args 0x3f60099096008763 0x0
+[    0.748647]: PMRD: PowerChangeOverride (OFF_STATE->ON_STATE, f, 0x2) tag 0x20064
+[    0.750240]: PMRD: sysPowerDownHandler message kIOMessageSystemCapabilityChange
+[    0.750308]: PMRD: sysPowerDownHandler cap f -> f (flags 1)
+[    0.751808]: PMRD: sysPowerDownHandler message kIOMessageSystemCapabilityChange
+[    0.751836]: PMRD: sysPowerDownHandler cap f -> f (flags 2)
+[    0.751947]: PMRD: tellChangeUp OFF_STATE->ON_STATE
+[    0.752722]: PMRD: PowerChangeDone: OFF_STATE->ON_STATE
+[    0.752775]: PMRD: Force re-evaluating aggressiveness
+[    0.752842]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 30002)
+[    0.753001]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x10001
+[    0.753021]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[    0.753109]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x302) tag 0x40064
+[    0.753350]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[    0.753365]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x302) tag 0x50064
+[    0.753397]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[    0.753601]: PMRD: adjustPowerState ON_STATE, asap 0, idleSleepEnabled 0
+[    0.753659]: PMRD: changePowerStateWithTagToPriv(ON_STATE, 60008)
+[    0.753781]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x30002
+[    0.753800]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[    0.753840]: PMRD: PowerChangeOverride (ON_STATE->ON_STATE, f, 0x2) tag 0x60008
+[    0.753853]: PMRD: PowerChangeDone: ON_STATE->ON_STATE
+[    0.753967]: GenericARMPE: platform "device-tree"
+[    0.754853]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.754890]: [0]ml_processor_register>cpu_id 0xfffffff5450b0700 cluster_id 0 cpu_number 0 is type 0
+[    0.755272]: GenericARMCPU: cpu 0 (phys id 0x7) registered
+[    0.755865]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.755886]: [0]ml_processor_register>cpu_id 0xfffffff5450b1000 cluster_id 0 cpu_number 1 is type 0
+[    0.756273]: GenericARMCPU: cpu 1 (phys id 0x6) registered
+[    0.756595]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.756613]: [0]ml_processor_register>cpu_id 0xfffffff5450b3d00 cluster_id 0 cpu_number 2 is type 0
+[    0.756742]: GenericARMCPU: cpu 2 (phys id 0x5) registered
+[    0.756969]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.756985]: [0]ml_processor_register>cpu_id 0xfffffff5450b3700 cluster_id 0 cpu_number 3 is type 0
+[    0.757120]: GenericARMCPU: cpu 3 (phys id 0x4) registered
+[    0.757382]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.757431]: [0]ml_processor_register>cpu_id 0xfffffff5450b0d00 cluster_id 0 cpu_number 4 is type 0
+[    0.757582]: GenericARMCPU: cpu 4 (phys id 0x3) registered
+[    0.757809]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.757826]: [0]ml_processor_register>cpu_id 0xfffffff5450b1cc0 cluster_id 0 cpu_number 5 is type 0
+[    0.757936]: GenericARMCPU: cpu 5 (phys id 0x2) registered
+[    0.758175]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.758191]: [0]ml_processor_register>cpu_id 0xfffffff5450b22c0 cluster_id 0 cpu_number 6 is type 0
+[    0.758440]: cpu 6 (phys id 0x1) is a slower core: the scheduler uses it after cpu 5 (phys id 0x2)
+[    0.758696]: GenericARMCPU: cpu 6 (phys id 0x1) registered
+[    0.758940]: [0]ml_processor_register>pset_find(cluster_id=0) returned pset 0
+[    0.758958]: [0]ml_processor_register>cpu_id 0xfffffff5450b1540 cluster_id 0 cpu_number 7 is type 0
+[    0.759082]: cpu 7 (phys id 0x0) is a slower core: the scheduler uses it after cpu 4 (phys id 0x3)
+[    0.759231]: GenericARMCPU: cpu 7 (phys id 0x0) registered
+[    0.760260]: Copyright (c) 1982, 1986, 1989, 1991, 1993
+	The Regents of the University of California. All rights reserved.
+
+[    0.760291]: bsd_init: calling kauth_init
+[    0.760663]: bsd_init: calling process_name
+[    0.760797]: bsd_init: calling get_bsdthread_info
+[    0.760867]: MAC Framework successfully initialized
+[    0.761476]: bsd_init: calling kauth_cred_create
+[    0.761679]: bsd_init: calling chgproccnt
+[    0.761760]: bsd_init: calling kmem_suballoc
+[    0.761903]: bsd_init: calling bsd_bufferinit
+[    0.766448]: using 5397 buffer headers and 4746 cluster IO buffer headers
+[    0.766669]: bsd_init: calling IOKitInitializeTime
+[    0.767586]: clock_initialize_calendar system does not have monotonic clock
+[    0.767884]: bsd_init: calling vfsinit
+[    0.771924]: ktriage_register_subsystem_strings: set subsystem 8 strings
+[    0.772655]: bsd_init: calling proc_uuid_policy_init()
+[    0.774019]: mcache: 8 CPU(s), 64 bytes CPU cache line size
+[    0.774060]: bsd_init: calling mbinit
+[    0.777614]: mbinit: done [96 MB total pool size, (64/32) split]
+[    0.777803]: bsd_init: calling knote_init
+[    0.777874]: bsd_init: calling eventhandler_init
+[    0.777895]: bsd_init: calling aio_init
+[    0.778424]: bsd_init: calling pshm_cache_init
+[    0.778474]: bsd_init: calling psem_cache_init
+[    0.778593]: bsd_init: calling nwk_wq_init
+[    0.778781]: bsd_init: calling dlil_init
+[    0.778913]: SK: netagent is enabled by default for this platform
+[    0.782261]: DLIL: running SUM16 self-tests ... PASSED
+[    0.786598]: dlil_init: Waiting for all the create dlil kernel threads to get scheduled at least once.
+[    0.789899]: dlil_init: All the created dlil kernel threads have been scheduled at least once. Proceeding.
+[    0.789945]: bsd_init: calling socketinit
+[    0.790228]: bsd_init: calling domaininit
+[    0.797588]: bsd_init: calling skywalk_init
+[    0.798213]: SK[0]: skmem_region_init              seg_size 16384, md_seg_size 16384, drv_buf_seg_size 65536 [eff 65536], usr_buf_seg_size 16384
+[    0.816023]: Skywalk: running self-tests
+[    0.816085]: Skywalk: sk_copy64_8 ... PASSED
+[    0.816134]: Skywalk: sk_copy32_8 ... PASSED
+[    0.816182]: Skywalk: sk_copy64_16 ... PASSED
+[    0.816227]: Skywalk: sk_copy32_16 ... PASSED
+[    0.816267]: Skywalk: sk_copy64_20 ... PASSED
+[    0.816315]: Skywalk: sk_copy64_24 ... PASSED
+[    0.816361]: Skywalk: sk_copy64_32 ... PASSED
+[    0.816409]: Skywalk: sk_copy32_32 ... PASSED
+[    0.816453]: Skywalk: sk_copy64_40 ... PASSED
+[    0.816507]: Skywalk: sk_copy64_64x ... PASSED
+[    0.816599]: Skywalk: sk_copy64_32x ... PASSED
+[    0.816666]: Skywalk: sk_copy64_8x ... PASSED
+[    0.816769]: Skywalk: sk_copy64_4x ... PASSED
+[    0.816843]: Skywalk: sk_zero_16 ... PASSED
+[    0.816870]: Skywalk: sk_zero_32 ... PASSED
+[    0.816901]: Skywalk: sk_zero_48 ... PASSED
+[    0.816933]: Skywalk: sk_zero_128 ... PASSED
+[    0.817409]: Skywalk: memcmp mask ... PASSED
+[    0.822445]: bsd_init: calling memorystatus_freeze_init
+[    0.822523]: bsd_init: calling memorystatus_init
+[    0.824648]: bsd_init: calling sysctl_mib_init
+[    0.824922]: bsd_init: calling bsd_autoconf
+[    0.824937]: bsd_autoconf: calling kminit
+[    0.837848]: bsd_init: calling loopattach
+[    0.842364]: ifnet_attach: All kernel threads created for interface lo0 have been scheduled at least once. Proceeding.
+[    0.843287]: bsd_init: calling ether_family_init
+[    0.845172]: bsd_init: calling net_init_run
+[    0.847929]: skip attaching fsw to lo0 using legacy TX modelReinit'd ND information for interface lo0
+[    0.859112]: bsd_init: calling inittodr
+[    0.859170]: bsd_init: calling setconf
+[    0.861582]: cpu_start() cpu: 0
+[    0.862257]: cpu_start() cpu: 1
+[    0.869211]: gic: v3, distributor 0xfffffff156284000, cpu 1's redistributor 0xfffffff156414000, virtual timer on PPI 27
+[    0.869443]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.869460]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.869481]: arm_cpu_init(): cpu 1 online
+[    0.870096]: cpu_start() cpu: 2
+[    0.874879]: gic: v3, distributor 0xfffffff156284000, cpu 2's redistributor 0xfffffff1563d4000, virtual timer on PPI 27
+[    0.874930]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.874945]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.874956]: arm_cpu_init(): cpu 2 online
+[    0.876489]: cpu_start() cpu: 3
+[    0.881197]: gic: v3, distributor 0xfffffff156284000, cpu 3's redistributor 0xfffffff156394000, virtual timer on PPI 27
+[    0.881233]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.881243]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.881249]: arm_cpu_init(): cpu 3 online
+[    0.882529]: cpu_start() cpu: 4
+[    0.889618]: gic: v3, distributor 0xfffffff156284000, cpu 4's redistributor 0xfffffff156354000, virtual timer on PPI 27
+[    0.889649]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.889658]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.889664]: arm_cpu_init(): cpu 4 online
+[    0.890830]: cpu_start() cpu: 5
+[    0.897924]: gic: v3, distributor 0xfffffff156284000, cpu 5's redistributor 0xfffffff156314000, virtual timer on PPI 27
+[    0.897960]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.897969]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.897975]: arm_cpu_init(): cpu 5 online
+[    0.899199]: cpu_start() cpu: 6
+[    0.904085]: gic: v3, distributor 0xfffffff156284000, cpu 6's redistributor 0xfffffff1562d4000, virtual timer on PPI 27
+[    0.904130]: panic_trace: PE_arm_debug_enable_trace enter
+[    0.904144]: panic_trace: PE_arm_debug_enable_trace exit
+[    0.904155]: arm_cpu_init(): cpu 6 online
+[    0.905279]: cpu_start() cpu: 7
+[    0.905606]: GenericARMPE: 7 of 8 processors are running
+[    0.909253]: MiniIOMobileFramebuffer: no usable boot framebuffer (0x0, depth 0), and no virtio-gpu
+[    0.917836]: MiniIOAESAccelerator: IOAESAccelerator up: AES-CBC 128/192/256 in software (libkern's AES), known answers passed; software keys only
+[    0.963264]: !BSD
+[    0.964672]: Added memory device md0/rmd0 (01000000/0D000000) at FFFFFFF0082E4000 for 0000000000400000
+[    0.964921]: BSD root: md0, major 1, minor 0
+[    0.965239]: bsd_init: vfs_mountroot
+[    0.976091]: apfs: device 1,0: requests to it cost next to nothing (a disk in memory)
+[    0.976870]: apfs: 4 threads on a request of many pieces (3 helpers)
+[    0.979555]: apfs: volume 0 "redwood" of container 0 (at 0 MB): 8 files, 13 directories, 99 blocks of 4096 used
+[    0.982074]: bsd_init: calling VFS_ROOT
+[    0.982551]: bsd_init: calling devfs_kernel_mount
+[    0.988531]: hakios-kernel: version 2.1.13-scion-darwin22.5-lga-g2ff3a828
+[    0.990340]: ufs: native: whitelist tried on 94 made-up commands, never sent (24 pass, 70 refused; shared: reads of LUN 0; own: + NOP, query reads, wake, writes in the window), and on 7 of this file's: as it should
+[    0.990763]: ufs: own: lga-qemu: step 5 of 5 (1 look, 2 the link, 3 NOP OUT, 4 READ CAPACITY, 5 the GPTs and the devices), this controller's default
+[    0.991122]: ufs: own: PCI 00:02.0, 1b36:0013, class 010901: BAR0 10008000, 0 KB (its configuration space, at ECAM offset 10000: BAR0 10008000 BAR1 00000000, command 0000)
+[    0.992177]: ufs: own: lga-qemu controller at 10008000: CAP 0107021f (32 slots, 64-bit yes), VER 00000310, HCE 00000000, HCS 00000000, IS 00000000, IE 00000000; transfer list 00000000:00000000, doorbell 00000000, run 00000000; task doorbell 00000000
+[    0.992371]: ufs: own: the controller is not enabled (UEFI has no driver for it): enabling it here
+[    0.992737]: ufs: own: DME_LINKSTARTUP 1: result 0, HCS 0000000f
+[    0.998862]: ufs: own: list 00000000:f99c4000 in (UEFI's 00000000:00000000 none: enabled here), IE 00000000 masked
+[    0.999076]: ufs: own: 15 slots of 256 KB, command descriptors of 1152 bytes, PRDT entries of 16 bytes and 256 KB at most, offsets in dwords
+[    0.1000197]: ufs: native: slot 0: done by its doorbell bit clear, 215 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 20 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1000918]: ufs: own: NOP IN: the device answers through this kernel's list
+[    0.1001317]: ufs: native: slot 0: done by its doorbell bit clear, 23 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 36 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1001581]: ufs: native: slot 0 (query 81/06 idn 01 index 0): the response is not right (not the answer to this query): 36 00 00 00 10 81 00 00 00 00 00 00
+[    0.1001925]: ufs: native: slot 0: done by its UTRLCNR bit, 40 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 36 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1002113]: ufs: native: slot 0 (query 01/05 idn 01 index 0): the response is not right (not the answer to this query): 36 00 00 00 10 01 00 00 00 00 00 00
+[    0.1002185]: ufs: own: fDeviceInit set, NOT FINISHED
+[    0.1002511]: ufs: native: slot 0: done by its descriptor and response, 55 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 36 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1002682]: ufs: native: slot 0 (query 01/03 idn 02 index 0): the response is not right (not the answer to this query): 36 00 00 00 10 01 00 00 00 00 00 00
+[    0.1003128]: ufs: native: slot 0: done by its doorbell bit clear, 37 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 36 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1003423]: ufs: own: LUN 0: descriptor: enabled 1, boot LU 0, write protect 0, block size 2^12, 16384 blocks
+[    0.1003830]: ufs: native: slot 0: done by its doorbell bit clear, 82 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 21 tag 0 status 02); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    0.1004105]: ufs: native: the response's data segment length 5120 only fits byte-swapped (20): taken so (QEMU's model writes it little-endian)
+[    1.007962]: ufs: native: slot 0: done by its doorbell bit clear, 72 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 21 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    1.008558]: ufs: native: slot 0: done by its doorbell bit clear, 28 us after its doorbell (UTRLCNR at the doorbell 00000000, then 00000000; now doorbell 00000000, UTRLCNR 00000001, IS 00000000, OCS 0, response 21 tag 0 status 00); IS acknowledged, UTRLCNR written (then 00000000), UTRLCLR not needed: doorbell 00000000
+[    1.008774]: ufs: own: LUN 0: 16384 blocks of 4096 (64 MB)
+[    1.008930]: ufs: own: LUN 1: none (5)
+[    1.009042]: ufs: own: LUN 2: none (5)
+[    1.009140]: ufs: own: LUN 3: none (5)
+[    1.009232]: ufs: own: LUN 4: none (5)
+[    1.009303]: ufs: own: LUN 5: none (5)
+[    1.009372]: ufs: own: LUN 6: none (5)
+[    1.009443]: ufs: own: LUN 7: none (5)
+[    1.011454]: ufs: own: LUN 0: GPT right (header and table CRCs, 128 entries, usable 6..16378, backup at 16383): 1 partitions
+[    1.012044]: ufs: own: 1 partitions on 1 logical units as /dev/ufs_NAME and /dev/rufs_NAME, read by this kernel's own UFS driver; nothing asked of the loader
+[    1.012174]: ufs: own: userdata     LUN 0, blocks 2048..10239 (32 MB)
+[    1.012289]: ufs: own: unit0        LUN 0, blocks 0..16383 (64 MB), the whole unit
+[    1.020710]: ufs: own: filevol writes confined to 1 userdata extents on LUN 0; all other writes remain refused
+[    1.020922]: ufs: filevol: writes enabled only for the validated userdata file extents on LUN 0
+[    1.021282]: filevol: /dev/filevol is writable within mapped extents: 4194304 bytes, 1 extents in userdata LBA 2048..10239
+[    1.027144]: ufs: native: REFUSED (data to the device, and everything is read only (ufs_native_ro=1, or no write asked for)): UPIU 01 20 00 02, CDB 2a 00 00 00 0c 00 00 00 01 00, descriptor 12000000; it goes into no slot
+[    1.027323]: FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA 3072 refused before issue
+[    1.028104]: bsd_init: calling siginit
+[    1.028181]: bsd_init: calling bsd_utaskbootstrap
+[    1.031933]: bsd_init: calling mountroot_post_hook
+[    1.031980]: bsd_init: done
+[    1.032036]: Serial keyboard started
+[    1.033049]: vm_free_delayed_pages: initialized 0 free pages
+[    1.034959]: No POST boot-arg set.
+[    1.035024]: bsd_init: bsd_do_post - doneload_init_program: attempting to load /usr/appleinternal/sbin/launchd.development
+[    1.037906]: VM Swap Subsystem is ON
+[    1.047045]: load_init_program: attempting to load /sbin/launchd
+[    1.112844]: apfs: device 3,0: requests to it cost next to nothing (a disk in memory)
+[    1.113367]: apfs: volume 0 "redwood" of container 0 (at 0 MB): 8 files, 13 directories, 99 blocks of 4096 used
+[    1.115968]: vfs_switch_root : shuffling mount points : /flash <-> / <-> redwood
+[    1.117471]: will preserve mountpoint across pivot: /dev
+[    1.117642]: skipping preserved mountpoint because not found or error: 2: System/Volumes/Preboot
+[    1.117846]: skipping preserved mountpoint because not found or error: 2: System/Volumes/Recovery
+[    1.117944]: skipping preserved mountpoint because not found or error: 2: System/Volumes/VM
+[    1.118062]: skipping preserved mountpoint because not found or error: 2: System/Volumes/Update
+[    1.118164]: skipping preserved mountpoint because not found or error: 2: System/Volumes/iSCPreboot
+[    1.118261]: skipping preserved mountpoint because not found or error: 2: System/Volumes/Hardware
+[    1.118358]: skipping preserved mountpoint because not found or error: 2: System/Volumes/xarts
+[    1.118473]: skipping preserved mountpoint because not found or error: 2: FactoryLogs
+[    1.118569]: skipping preserved mountpoint because not found or error: 2: System/Volumes/Diags
+[    1.118634]: HAKIOS_VFS_SWITCH_ROOT_TRACE: prepared mountpoints
+[    1.118789]: HAKIOS_VFS_SWITCH_ROOT_TRACE: before rootvnode lock
+[    1.118860]: HAKIOS_VFS_SWITCH_ROOT_TRACE: acquired rootvnode lock
+[    1.119527]: HAKIOS_VFS_SWITCH_ROOT_TRACE: rootvnode updated
+[    1.119785]: HAKIOS_VFS_SWITCH_ROOT_TRACE: mount list updated
+[    1.119873]: HAKIOS_VFS_SWITCH_ROOT_TRACE: before mount fixups
+[   24.942446]: gic: v3, distributor 0xfffffff156284000, cpu 7's redistributor 0xfffffff156294000, virtual timer on PPI 27
+[   24.942501]: panic_trace: PE_arm_debug_enable_trace enter
+[   24.942513]: panic_trace: PE_arm_debug_enable_trace exit
+[   24.942519]: arm_cpu_init(): cpu 7 online
+[   24.943379]: psci: cpu 7 (MPIDR 0x0), the boot loader's core, has joined the kernel
+[   50.471000]: memory: free 4215, files 0, programs 0, wired 71 (0 surfaces 0, ramfs 0), compressor 0 (holding 0) MB; available 4215, kills below 168 (the idle) and 168 (anybody)
+
+== END OF LOG ==
+shim: reset (0)
+build.sh: fw/: 0 files from ../fw-*: none present, absent: gpu wifi haptic camera audio
+build.sh: BT=1: ../sysimage/bt-hal/System/Library/Audio/Plug-Ins/HAL/BTAudioHALPlugin.driver is missing (sysimage/unpack.sh): no Bluetooth audio
+build.sh: file-volume extent manifest embedded in root.apfs (md1:/redwood/share/system-extents.json)
+mkapfs.py: root.apfs: 1024 blocks of 4096 bytes, 839 free
+build.sh: fw/: 0 files from ../fw-*: none present, absent: gpu wifi haptic camera audio
+build.sh: BT=1: ../sysimage/bt-hal/System/Library/Audio/Plug-Ins/HAL/BTAudioHALPlugin.driver is missing (sysimage/unpack.sh): no Bluetooth audio
+build.sh: file-volume extent manifest embedded in root.apfs (md1:/redwood/share/system-extents.json)
+mkapfs.py: root.apfs: 1024 blocks of 4096 bytes, 839 free
+filevol-write-test: writable APFS root integration did not pass; see /home/runner/work/_temp/frankel-filevol-qemu/filevol-qemu.log

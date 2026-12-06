@@ -1,0 +1,36 @@
+/home/runner/work/_temp/frankel-ci-test.xnup: 15739368 bytes
+Test-only Android boot image v4; placeholder identity; ephemeral AVB key; never flash or use daily.
+mkbootimg source: LineageOS AOSP mirror 808ecd09666ffe0ff5800f02af693abce56eb395
+avbtool source: LineageOS AOSP mirror 01ecfc9c3df4fbe3e785185742f3313252e70a18
+payload: 15739368 bytes, bytesum=57b12e33
+/home/runner/work/_temp/boot.img: 67108864 bytes (boot image v4 of 16367616, AVB footer, test key /home/runner/work/_temp/frankel-ci-testkey.pem)
+Footer version:           1.0
+Image size:               67108864 bytes
+Original image size:      16367616 bytes
+VBMeta offset:            16367616
+VBMeta size:              1344 bytes
+--
+Minimum libavb version:   1.0
+Header Block:             256 bytes
+Authentication Block:     320 bytes
+Auxiliary Block:          768 bytes
+Public key (sha1):        e60d67fb76453f18c6be86d9b980abb53d3aad53
+Algorithm:                SHA256_RSA2048
+Rollback Index:           0
+Flags:                    0
+Rollback Index Location:  0
+Release String:           'avbtool 1.4.0'
+Descriptors:
+    Hash descriptor:
+      Image Size:            16367616 bytes
+      Hash Algorithm:        sha256
+      Partition Name:        boot
+      Salt:                  0b0eb92b63860f48f5041d01fd00c1fabfa661c82eab0c0cabeb4b466eb3e6e5
+      Digest:                f915682492ca7bb4d89f5f7ec600f7a1dfb99b6d7caf2620e317a175d30eefd2
+      Flags:                 0
+Verifying image /home/runner/work/_temp/boot.img using key at /home/runner/work/_temp/frankel-ci-testkey.pem
+vbmeta: Successfully verified footer and SHA256_RSA2048 vbmeta struct in /home/runner/work/_temp/boot.img
+boot: Successfully verified sha256 hash of /home/runner/work/_temp/boot.img for image of 16367616 bytes
+boot image header verified: v4, kernel=16357872, ramdisk=50, total=67108864
+6071ea19c30c753e2e94c40f08bc41ad551a341b6018fb8ba03cdab12889499f  /home/runner/work/_temp/boot.img
+6071ea19c30c753e2e94c40f08bc41ad551a341b6018fb8ba03cdab12889499f  out-frankel/TEST-ONLY-NOT-FOR-FLASH-frankel-ram-only-probe.img
