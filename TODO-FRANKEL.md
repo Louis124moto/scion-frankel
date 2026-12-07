@@ -1,22 +1,38 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-07
+## Current status — 2026-12-07 (20:30 UTC)
 
-## Android IPSW Builder — implementation scope
+### Android IPSW Builder — confirmed scope
 
-- **Target confirmed:** a native Android application running locally on the Pixel 10. The user supplies an IPSW through Android's document picker; the app validates it and eventually exports the generated APFS images. No firmware is downloaded or uploaded.
-- **Important compatibility limit:** the existing sysimage/unpack.sh recipe supports only iOS 16.5 build 20F66, product types iPhone10,3 / iPhone10,6, and the d22ap device tree. The first builder release must reject other IPSWs rather than pretend to support arbitrary versions.
-- **Outputs:** the current userland/build.sh creates two different APFS images, system.apfs and root.apfs. These are separate from the XNU kernel, loader and Android boot.img; a complete boot package needs those artifacts too.
-- **Existing reusable pipeline:** sysimage/ipsw-member.py, sysimage/unpack.sh, sysimage/select-system.py, sysimage/mkvarskel.py, tools/apfs/mkapfs.py, and userland/build.sh. The current extraction recipe assumes Linux 7z, cc and a host-side unzbm; it cannot simply be run unchanged inside Android.
-- [x] Audit the current IPSW-to-APFS pipeline and document its actual supported build and output artifacts.
-- [ ] Validate the metadata-only IPSW profile inspector and its synthetic ZIP64/member/build/device tests in CI (sysimage/ipsw-inspect.py, sysimage/ipsw-inspect-test.py).
-- [ ] Add the Android app project, native file picker, compatibility report and resumable workspace.
-- [ ] Port/package bounded IPSW extraction, 7z and LZBITMAP decompression for Android arm64.
-- [ ] Reuse the existing APFS writer and selection rules on Android; build both system.apfs and root.apfs.
-- [ ] Verify outputs with independent APFS readers, SHA-256 manifests and synthetic fixtures.
-- [ ] Build and install the APK on the Pixel 10; test a user-provided supported IPSW without uploading it.
-- **Non-goals:** no generic IPSW support until a profile and tests exist; no Apple firmware in GitHub or CI artifacts; no partition flashing or changes to Android boot slots.
+- **Target:** native Android app on Pixel 10; user selects a local IPSW through Android's document picker; validation and image generation happen on-device.
+- **Supported donor profile:** iOS 16.5 build 20F66, product types iPhone10,3 / iPhone10,6, device tree d22ap. Other profiles must be rejected until explicitly implemented and tested.
+- **Outputs:** `system.apfs` and `root.apfs`, plus separately built XNU kernel, loader and Android boot image. IPSW contents must never enter Git or CI artifacts.
+- **Existing host pipeline:** `sysimage/ipsw-member.py`, `sysimage/unpack.sh`, `sysimage/select-system.py`, `sysimage/mkvarskel.py`, `tools/apfs/mkapfs.py`, and `userland/build.sh`. It currently depends on Linux tools including 7z, cc and host-side unzbm; it is not yet an Android implementation.
+- [x] Audit the existing IPSW-to-APFS pipeline and document its supported profile and outputs.
+- [ ] Run and validate `sysimage/ipsw-inspect-test.py` in CI; the general check workflow currently stops earlier at generated documentation.
+- [ ] Implement the Android app, document picker, compatibility report and resumable workspace.
+- [ ] Port bounded IPSW extraction and LZBITMAP decompression to Android arm64.
+- [ ] Reuse the APFS writer and selection rules to generate both images; independently verify images and SHA-256 manifest.
+- [ ] Build/install the APK and test with a locally supplied supported IPSW on Pixel 10.
+- **Non-goals:** generic IPSW support, firmware uploads/commits, partition flashing or changes to Android boot slots.
+
+### Latest verified repository and CI state
+
+- **Branch:** `main` only. HEAD at the start of this continuation: `e36c7d438182da18cc75f7d8b4dde0c067249693`.
+- **General check #328** (`47910380643`) failed at `tools/docs-gen.py --check`: `docs/reference/drivers.md` does not match the output generated from the synced device/SoC sources. Earlier checks in that run passed, including device/SoC consistency and webclip tests. IPSW inspector tests were not reached.
+- **Frankel XNU/QEMU run #198** (`47910380672`) was still running at 20:30 UTC; it had passed the toolchain, source setup, syntax check, Tensor G5 shim, XNU build, first-process QEMU boot, Android boot-image packaging, and was running the UFS QEMU read/write validation. The APFS-root test had not started yet.
+- **Generic XNU build #146** (`47910380663`) was still running at 20:30 UTC; XNU kernel build passed, with SoC matrix and loader steps ongoing.
+- **Previous file-volume QEMU run #197** (`47907801087`): bounded UFS file write/read-back and refusal of an unmapped LBA passed; VFS root pivot completed with error 0. The required `FILEVOL-APFS-TEST: PASS write/read/unlink` marker was absent before timeout. APFS-root userland write/read/unlink is therefore still unvalidated.
+- **Hardware boundary:** no physical Pixel 10 boot or physical storage write has been validated. QEMU results are not phone evidence.
+
+### Next actions
+
+1. Make CI capture the exact generated documentation when `docs-gen.py --check` fails; commit the generated page from that artifact rather than manually guessing the output.
+2. Update the file-volume documentation to distinguish the passing bounded UFS block test from the still-unvalidated APFS-root userland test.
+3. Wait for Frankel run #198 and generic XNU run #146; inspect their artifacts and logs before changing kernel or QEMU code.
+4. Diagnose the APFS-root timeout with evidence and progress tracing; do not mark the APFS write/read/unlink test complete without its required marker and extent-confinement proof.
+5. Once documentation checks pass, ensure the IPSW metadata inspector tests run in CI. Only then proceed with the Android-local builder implementation.
 
 ---
 

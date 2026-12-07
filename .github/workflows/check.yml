@@ -116,6 +116,22 @@ jobs:
         run: |
           [ ! -d devices/redwood ] || python3 tools/docs-gen.py --check
           python3 tools/docs-check.py
+      - name: Capture generated documentation for diagnosis
+        if: failure()
+        run: |
+          python3 tools/docs-gen.py
+          mkdir -p /tmp/docs-gen-diagnostic
+          cp docs/reference/drivers.md /tmp/docs-gen-diagnostic/drivers.md
+          git diff -- docs/reference/drivers.md > /tmp/docs-gen-diagnostic/drivers.patch
+          cp docs/devices/index.md /tmp/docs-gen-diagnostic/devices-index.md
+          git diff -- docs/devices/index.md > /tmp/docs-gen-diagnostic/devices-index.patch
+      - name: Upload generated documentation diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-gen-diagnostic
+          path: /tmp/docs-gen-diagnostic/
+          if-no-files-found: error
       - name: The Metal plug-in's reading of a .metallib refuses every file cut short or bent (sanitizers)
         run: sh tools/metallib-test.sh
       - name: The Galaxy S9 panel's gamma, worked out from made-up MTPs, holds together (sanitizers)
