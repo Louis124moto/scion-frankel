@@ -508,9 +508,6 @@ AppleCLCD::start(IOService *provider)
 		return false;
 	}
 	uint32_t hz = 10;
-#if defined(ARM64_BOARD_CONFIG_FRANKEL)
-	hz = 60;
-#endif
 #if defined(ARM64_BOARD_CONFIG_A5XELTE)
 	/* A5's 1080x1920 panel copies 8.29 MB per full frame. Keep the
 	 * donor's 10 Hz default while allowing 30 Hz on this board. */
@@ -544,9 +541,6 @@ AppleCLCD::start(IOService *provider)
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
 	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
-	#if defined(ARM64_BOARD_CONFIG_FRANKEL)
-	sweet_fb_cav = 1;
-#endif
 	PE_parse_boot_argn("sweetfb_cav", &sweet_fb_cav, sizeof(sweet_fb_cav));
 	{
 		/* also on with boot-arg sweetspeed&2048 */
