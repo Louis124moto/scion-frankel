@@ -212,7 +212,7 @@ jobs:
           QEMU_MONITOR="$RUNNER_TEMP/frankel-display-qemu/monitor.sock" \
           FBSHOT_OUT="$PWD/out-frankel/frankel-qemu-screen.png" \
           SHIM_ARGS="scion.fb=0x100000000,1080,2424,4320" \
-          python3 qemu/run-frankel-display-smoke.py 60 cpus=8 bootcpu=2 -v fb_test=1 hello_wait=90 lga_kick=0
+          python3 qemu/run-frankel-display-smoke.py 60 cpus=8 bootcpu=2 -v hello_wait=90 lga_kick=0
           cat frankel-qemu.log
           grep -q 'CurrentEL=1' frankel-qemu.log
           grep -q 'Hello from user space on Darwin!' frankel-qemu.log

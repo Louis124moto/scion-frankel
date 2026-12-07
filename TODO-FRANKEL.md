@@ -1,47 +1,45 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-07 (21:00 UTC)
+## Current status — 2026-12-07 (20:55 UTC)
 
 ### Verified CI and repository state
 
-- Branch: main only. Current pushed HEAD: e103eb48f0555842e0cb88b4f5de47da79175c97.
-- General check #334 (47916453621): failed only at the executable-bit policy because qemu/filevol-write-test.py was accidentally recorded as mode 100644 in the documentation/diagnostic commit. A mode-only correction to 100755 is prepared.
-- Android builder workflow #1 (47916453629): stopped before Gradle because android-actions/setup-android requested the removed legacy SDK package named tools. The workflow now requests platform-tools only; the SDK 35 platform/build-tools install and Gradle compile have not run yet.
-- Frankel XNU/QEMU #202 (47916453651): still running through XNU dependency setup. It includes the APFS test path correction to /etc and the QEMU log progress aggregation fix.
-- Generic XNU build #147 (47916453614): still running through dependencies.
-- Previous generic XNU build #146 completed successfully. Previous general check #333 passed, including synthetic IPSW inspector and APFS tooling tests.
+- Branch: main only. Pushed HEAD at the start of this work: 08d6291f07b0d8c2ed44c70d169748ff56ce1cf7.
+- General check #333 (47913785756): passed, including generated documentation, device/SoC validation, IPSW metadata inspector synthetic ZIP64/profile tests, and APFS tooling self-tests.
+- Generic XNU build #146 (47910380663): completed successfully through the reference kernel matrix, including the Galaxy S9 kernel. This is not Pixel 10 hardware validation.
+- Frankel XNU/QEMU #201 (47913785770): completed. The Tensor G5 shim, Frankel kernel, loader, RAM-root PID 1, Android boot-image packaging smoke test, and read-only UFS QEMU path passed. The file-backed APFS test failed as described below.
+- Hardware boundary: no physical Pixel 10 boot, physical panel output, or physical storage write has been validated. QEMU results are not phone evidence.
+- Display smoke: removed the visible QEMU-only red/green IOSurface checkerboard and its fb_test boot argument. The screenshot now captures only the real boot console; it does not validate CoreAnimation composition or the physical DPU/panel.
 
-### File-backed APFS: run #201 findings
+### File-backed APFS: exact failure from run #201
 
 - UFS step 5 / GPT discovery and bounded UFS write/read-back/restore plus unmapped-LBA refusal passed.
 - APFS mounted read-write and vfs_switch_root completed with error 0.
-- The console trace reached APFS_TEST:CREATE_OPEN_FAIL. The failure was not a hang: userland continued through the remaining filesystem checks and reported 12 checks, 1 failed.
-- The test and progress file used /share, but after root pivot the old RAM root is /redwood and its share directory is /redwood/share. The next run changes the write test and progress file to /etc on the new APFS root and logs the original open errno.
-- The host diagnostic aggregator now searches both the QEMU log and disk image for progress markers. Run #201 changed zero disk bytes, so APFS write/read/unlink remains unvalidated.
+- The userland trace reached APFS_TEST:BEGIN, then APFS_TEST:CREATE_OPEN_FAIL; read-back consequently failed. The remaining filesystem checks completed and reported 12 checks, 1 failed.
+- The APFS test and progress file were incorrectly aimed at /share. After pivot, the old RAM root is at /redwood, and the trace shows the share directory at /redwood/share; this does not establish that /share exists on the new APFS root. The test is being redirected to an existing /etc directory on the new root, with the original open errno logged.
+- The QEMU diagnostic script previously searched for progress strings only in the disk image, missing the console trace. It now searches both the image and QEMU log. The host diff found zero changed bytes in run #201, so no APFS write/read/unlink success is claimed.
 
-### Parallel work
+### Independent work prepared while QEMU ran
 
-- Software rasterizer: transparent blits now report no change and no damage; damage rectangles are tightened to actual written pixels. Regression tests cover transparent no-op and transparent-edge damage. Sanitizer CI is pending.
-- Android IPSW app: native Kotlin source is prepared in android-builder/: SAF picker, private streaming import, resume for the same URI and size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic JVM tests, and a dedicated APK workflow. The first workflow failed in SDK setup before compiling source; the workflow package list is corrected but not yet rerun.
-- DPU safety: the opt-in frame scheduler now has a prepared null-allocation guard so it does not dereference a failed thread-call allocation. This is not hardware validation.
+- Software rasterizer: fixed the fully transparent blit case so it reports no change and no damage; damage bounds now cover only pixels actually written. Regression tests cover transparent no-op and transparent-edge damage. This patch is prepared for main; sanitizer CI has not yet run.
+- Android IPSW app: a native Kotlin app milestone is prepared in android-builder/: SAF picker, private streaming import, resume for the same document URI/size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic JVM tests, and a dedicated debug-APK workflow. It has not yet been built by CI or installed on the Pixel 10. It does not yet extract/decompress IPSW payloads or generate APFS images.
 
 ### Next actions
 
-1. Wait for Frankel run #202 and generic build #147 to finish; do not push while they are active because the workflow concurrency policy cancels superseded runs.
-2. Push the prepared mode/Android SDK/DPU fixes and rerun general check plus Android Gradle/JVM tests and debug APK build.
-3. Inspect run #202's APFS trace. Require the exact PASS marker, zero failed checks, and changed bytes confined entirely to the mapped APFS file extent.
-4. If the Android build succeeds, continue with bounded IPSW extraction and LZBITMAP decompression. Do not claim APFS image generation is implemented yet.
-5. Continue the production display path separately; QEMU's CPU compositor test is not evidence of physical panel/DPU operation.
-6. Keep Apple firmware and extracted Apple payloads local; never commit them or upload them to CI.
+1. Push the prepared work to main now that QEMU run #201 has completed; let general CI and the dedicated Android build run.
+2. Inspect and fix the next Frankel APFS QEMU result. Require the exact PASS marker, zero failed checks, and changed-byte confinement to the mapped APFS file extent.
+3. If the Android workflow fails, fix the actual Gradle/Kotlin issue and rerun it. Then continue with bounded IPSW extraction and LZBITMAP decompression.
+4. Continue the production display path audit independently; do not treat QEMU's CPU compositor test as physical panel/DPU validation.
+5. Keep all Apple firmware and extracted Apple payloads local. Never commit them or upload them to CI.
 
 
 ---
 
 
-- **Active branch: `main` only.** The Frankel software-display integration is on main (source integration commit `85d09add`): guarded PE_Video handoff recovery, the native CPU MiniIOSurface compositor self-test, and a QEMU framebuffer screenshot check. No GPU acceleration or physical panel support is claimed.
+- **Historical display work:** guarded PE_Video handoff recovery and the QEMU framebuffer screenshot check were integrated. The visible red/green IOSurface self-test mentioned in earlier snapshots has since been removed; a synthetic pattern is not used as display evidence.
 - **Latest main commit:** `9da092b` regenerates the boot-argument catalogue with `filevol_qemu_test` marked `KU` (kernel + user space), 104 user-space arguments, and the corrected source references. The Android IPSW preflight and its synthetic tests were added in `5713ead`.
-- **Frankel validation:** run #197 (`47907801087`, commit `f9fc504`) is currently at the QEMU first-process smoke test. Run #196 proved PID 1 (uid 0) and the CPU IOSurface red/green self-test; it failed because the readiness marker confused the logical 1125x2436 mode with the physical 1080x2424 panel. The marker now checks the physical-panel clause. Screenshot capture and the APFS/file-volume QEMU steps still need fresh evidence.
+- **Frankel validation:** run #197 (`47907801087`, commit `f9fc504`) is currently at the QEMU first-process smoke test. Run #196 proved PID 1 (uid 0) in QEMU; the former red/green IOSurface pattern was a temporary diagnostic and has since been removed. It failed because the readiness marker confused the logical 1125x2436 mode with the physical 1080x2424 panel. The marker now checks the physical-panel clause. Screenshot capture and the APFS/file-volume QEMU steps still need fresh evidence.
 - **General CI:** run #327 (`47907868291`, commit `9da092b`) passed the boot-argument catalogue and 37 steps overall, then failed `tools/docs-gen.py --check` because `docs/reference/drivers.md` is stale against the synced device/SoC sources. The IPSW preflight test is later in the workflow and has not run yet; fix the generated drivers page, then rerun the complete suite.
 - **Hardware boundary:** no physical Pixel 10 boot has been validated; no partition has been flashed, erased, reformatted or written. QEMU results must not be described as a phone test.
 
