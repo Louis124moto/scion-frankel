@@ -76,7 +76,6 @@ def main() -> int:
             text = log.read_text(errors="replace")
             required = (
                 "CurrentEL=1",
-                "MiniIOMobileFramebuffer: recovering PE_Video handoff",
                 "MiniIOMobileFramebuffer: display 1080x2424",
                 "Hello from user space on Darwin!",
                 "I am process 1, uid 0",
@@ -90,7 +89,8 @@ def main() -> int:
             if "Panicked task" in text:
                 print("display smoke: guest panicked", file=sys.stderr)
                 return 1
-            print("display smoke: PE_Video mapped; MiniIOMobileFramebuffer active; non-black CPU-rendered screen captured")
+            handoff = "recovered from PE_Video" if "recovering PE_Video handoff" in text else "already initialized by early console"
+            print("display smoke: framebuffer " + handoff + "; MiniIOMobileFramebuffer active; non-black CPU-rendered screen captured")
             print("display smoke screenshot: " + str(screenshot))
             return 0
         finally:
