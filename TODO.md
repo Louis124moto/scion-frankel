@@ -26,14 +26,14 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [ ] No bare-metal Pixel 10 boot has been observed; all Frankel results remain QEMU/host-only.
 - [ ] No physical framebuffer address, SMMU mapping, cache policy or panel frame presentation has been verified.
 - [x] Confirm the shim discovers the boot framebuffer and exposes it as GOP; xnuloader consumes GOP to populate XNU's video handoff.
-- [ ] Port the CPU-only `IOMobileFramebuffer`/`IOSurface` path into XNU 8796. Reference code exists in the `p10/frankel-ios27` XNU branch; it is not present in the 8796 source.
-- [ ] CPU rasterizer is not yet connected to XNU/CoreAnimation.
-- [ ] Writable APFS root integration does not pass: QEMU reaches `vfs_switch_root()`, enters the `/redwood` mount fixup and stalls in `vn_getpath_ext()`.
+- [ ] Compile and validate the existing XNU 8796 `MiniIOMobileFramebuffer`/`MiniIOSurface` CPU path with the PE_Video recovery patch staged on `feature/frankel-software-display`. The services are already started by `GenericARMPE`; the QEMU screenshot test now captures the synthetic GOP and rejects an all-black RGB frame, but CI has not yet validated it.
+- [ ] The native Mini framebuffer compositor is already the CPU rasterizer; the QEMU-only `fb_test=1` path now exercises `MiniIOSurface` through `drawLayer()`, reads back the red/green framebuffer pixels, and captures the resulting screen. After that passes, verify real CoreAnimation surfaces reach it.
+- [ ] Writable APFS root test is not yet proven. V3 completes `vfs_switch_root()` (`error: 0`); the previous run enters the shutdown path before its required userland markers. The filevol self-test now uses the kernel's existing `filevol_qemu_test=1` gate, runs `/etc/rc` from the new APFS root, and requests `-v` so userland test output reaches the console; rerun CI to validate write/read/unlink.
 
 ## Phase 1 — Complete the QEMU XNU/APFS boot path
 
 - [x] Add V2 VFS tracing for the name-cache lock, vnode acquisition and filesystem callbacks (commit `ee62e1a`). The trace is included in the current validation run.
-- [ ] Validate the targeted V3 change (commit `2edc44e`): skip path reconstruction only for the outgoing root mount, whose `/redwood` path was already assigned by `vfs_switch_root()`. Keep the V2 trace for any later mount that still blocks.
+- [x] Validate the targeted V3 root-pivot fix (commit `2edc44e`): `vfs_switch_root()` now completes with `error: 0`, and the VFS trace confirms `/redwood` is skipped only as the outgoing root mount. Keep the V2 trace for any later mount that still blocks.
 - [ ] Pass the complete synthetic file-backed APFS test: mount writable, create/write, fsync, read back, unlink, and verify the image and extent boundaries.
 - [ ] Keep tests proving that writes outside the mapped APFS file extent are refused before reaching UFS.
 - [ ] Re-run the complete Frankel CI workflow and retain logs/artifacts for every failure.
@@ -81,6 +81,10 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-1. Validate the V3 outgoing-root mount fix in CI. The previous run passed compilation, shim checks, the normal QEMU boot and read-only UFS tests; the writable APFS root test failed during the `/redwood` mount fixup.
-2. After Phase 1 passes, connect the already-tested software rasterizer to the real kernel/CoreAnimation display path.
-3. Only then complete the Android IPSW-to-image workflow.
+- Development branch: `feature/frankel-software-display`.
+- Latest branch head: the current head of draft PR #1 (see GitHub for the exact SHA).
+- Dedicated `xnu-frankel-linux` run `47900807679` is still queued at older head `11c8614`; it has no jobs yet. No validation of the latest PE_Video/IOSurface patch or screenshot has completed.
+
+1. Obtain a fresh dedicated Frankel workflow run at the latest head; fix compile or QEMU failures until the CPU IOSurface red/green readback and non-black screenshot pass.
+2. Validate the writable APFS QEMU test with the `filevol_qemu_test=1` gate, `-v`, and `/etc/rc` from the new root; verify write/read/unlink and bounded disk changes.
+3. Only after the native display path passes, implement the Android-local IPSW-to-image workflow.
