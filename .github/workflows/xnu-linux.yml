@@ -109,7 +109,8 @@ jobs:
             xnu-deps/tcsh
             xnu-deps/unifdef
             xnu-deps/MacOSX13.3.sdk
-          key: xnu-deps-src-${{ hashFiles('xnu-deps/setup.sh') }}
+          # Cache key is tied to the unchanged pinned dependency set, not setup-script diagnostics.
+          key: xnu-deps-src-67b12831471691a7c7193e5590db19953e58cebb726dd2a4706b8f937112d81b
 
       - name: Kernel tree (xnu/apply.sh)
         run: xnu/apply.sh
