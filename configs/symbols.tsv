@@ -342,6 +342,7 @@ KEYSTORE_REAL	arg	keystore_real	User space	k	MiniAppleKeyStore.cpp
 KSAMPLE	arg	ksample	Debugging	k	user_exception_trace.c	
 KSAMPLE_US	arg	ksample_us	Debugging	k	user_exception_trace.c	
 LGA_DPU	arg	lga_dpu	User space	k	hakios.lga_dpu.c	
+LGA_FB_DUMP	arg	lga_fb_dump	User space	k	hakios.lga_dpu.c	
 LGA_KICK	arg	lga_kick	User space	k	hakios.lga_dpu.c	
 LOADER_PLATFORM	arg	loader_platform	Loader	l	loader.c	
 M2M	arg	m2m	User space	k	hakios.m2m_scaler.cpp	
