@@ -26,9 +26,9 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [ ] No bare-metal Pixel 10 boot has been observed; all Frankel results remain QEMU/host-only.
 - [ ] No physical framebuffer address, SMMU mapping, cache policy or panel frame presentation has been verified.
 - [x] Confirm the shim discovers the boot framebuffer and exposes it as GOP; xnuloader consumes GOP to populate XNU's video handoff.
-- [ ] Port the CPU-only `IOMobileFramebuffer`/`IOSurface` path into XNU 8796. Reference code exists in the `p10/frankel-ios27` XNU branch; it is not present in the 8796 source.
+- [ ] Compile and validate the Frankel-local CPU-only `IOMobileFramebuffer`/`IOSurface` port against XNU 8796. The APSL reference sources and an idempotent build integration helper are staged on `feature/frankel-software-display`; service instantiation, iOS 16.5 ABI coverage and QEMU registration are not yet proven.
 - [ ] CPU rasterizer is not yet connected to XNU/CoreAnimation.
-- [ ] Writable APFS root integration does not pass: QEMU reaches `vfs_switch_root()`, enters the `/redwood` mount fixup and stalls in `vn_getpath_ext()`.
+- [ ] Writable APFS root integration does not pass yet. The V3 fix now completes `vfs_switch_root()` (`error: 0`) and clears `/redwood`; the new stall is in `vfs_unmountall(system)` while unmounting `/redwood` and `/dev`, before the APFS write/read/unlink marker.
 
 ## Phase 1 — Complete the QEMU XNU/APFS boot path
 
@@ -81,6 +81,6 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-1. Validate the V3 outgoing-root mount fix in CI. The previous run passed compilation, shim checks, the normal QEMU boot and read-only UFS tests; the writable APFS root test failed during the `/redwood` mount fixup.
-2. After Phase 1 passes, connect the already-tested software rasterizer to the real kernel/CoreAnimation display path.
-3. Only then complete the Android IPSW-to-image workflow.
+1. Diagnose the post-pivot `vfs_unmountall(system)` stall using the new trace; keep the passing V3 root-pivot fix.
+2. Validate the staged SweetFramebuffer/IOSurface port in the XNU build and QEMU; the DPU MMIO frame kicker remains opt-in because its hardware behavior is unverified.
+3. After the software display path is validated, implement the Android-local IPSW-to-image workflow.
