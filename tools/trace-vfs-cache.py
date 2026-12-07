@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # SPDX-License-Identifier: MIT-0
 """Instrument filesystem callbacks used by XNU's vn_getpath_ext path rebuild."""
 from pathlib import Path
