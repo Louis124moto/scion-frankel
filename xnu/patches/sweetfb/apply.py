@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Install the Frankel CPU-only IOMobileFramebuffer/IOSurface port into XNU."""
 
 from pathlib import Path
