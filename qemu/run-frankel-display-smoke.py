@@ -77,6 +77,7 @@ def main() -> int:
             required = (
                 "CurrentEL=1",
                 "MiniIOMobileFramebuffer: display 1080x2424",
+                "MiniIOMobileFramebuffer: CPU surface selftest drew 64x64 BGRA checkerboard",
                 "Hello from user space on Darwin!",
                 "I am process 1, uid 0",
                 "kernel returned: log at",
