@@ -16,6 +16,7 @@
 #define _SWEET_SURFACE_H
 
 #include <pexpert/arm64/board_config.h>
+#include "hakios.sweetfb_platform.h"
 
 #if defined(SWEET)
 #include <IOKit/IOMemoryDescriptor.h>
