@@ -19,8 +19,7 @@ When the QEMU-only `fb_test=1` boot argument is present, the same service
 allocates a small BGRA `MiniIOSurface`, fills a checkerboard, and sends it
 through `drawLayer()` under the swap lock with helper threading temporarily
 disabled. This exercises the actual CPU IOSurface compositor, not just a
-raw framebuffer write. The QEMU monitor screenshot must contain non-black
-RGB pixels and the kernel must log the self-test result.
+raw framebuffer write. The kernel reads back the red and green pixels from the mapped framebuffer and logs PASS only when both match. The QEMU monitor screenshot must also contain non-black RGB pixels.
 
 No second framebuffer implementation is added. The DPU frame kicker remains
 opt-in; QEMU uses the CPU software path only.
