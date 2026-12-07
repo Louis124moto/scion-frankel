@@ -22,8 +22,8 @@ def main(argv):
     stride = int(argv[6]) if len(argv) > 6 else w * 4
     raw = tempfile.mktemp(prefix='fbshot-')
     s = socket.socket(socket.AF_UNIX)
+    s.settimeout(10)
     s.connect(sock)
-    s.settimeout(30)
     s.recv(4096)
     s.sendall(('pmemsave %#x %d "%s"\n' % (base, stride * h, raw)).encode())
     for _ in range(300):
