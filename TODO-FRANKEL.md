@@ -30,7 +30,7 @@
 1. Push the prepared work to main now that QEMU run #201 has completed; let general CI and the dedicated Android build run.
 2. Inspect and fix the next Frankel APFS QEMU result. Require the exact PASS marker, zero failed checks, and changed-byte confinement to the mapped APFS file extent.
 3. If the Android workflow fails, fix the actual Gradle/Kotlin issue and rerun it. Then continue with bounded IPSW extraction and LZBITMAP decompression.
-4. Continue the production display path audit independently; do not treat QEMU's CPU compositor test as physical panel/DPU validation.
+4. Continue the production display path audit independently; the QEMU screenshot verifies only the inherited boot-console framebuffer, not CoreAnimation composition or physical panel/DPU operation.
 5. Keep all Apple firmware and extracted Apple payloads local. Never commit them or upload them to CI.
 
 
