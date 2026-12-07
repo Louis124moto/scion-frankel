@@ -328,6 +328,9 @@ jobs:
           for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh qemu/filevol-write-test.py qemu/run-frankel-display-smoke.py qemu/fbshot.py userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
             if [ -f "$f" ]; then cp "$f" out-frankel/; fi
           done
+          for f in "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" "$RUNNER_TEMP/frankel-filevol-qemu/root.apfs" "$RUNNER_TEMP/frankel-filevol-qemu/system-extents.json" "$RUNNER_TEMP/frankel-filevol-qemu/filevol-diagnostics.json" "$RUNNER_TEMP/frankel-filevol-qemu/filevol-qemu.log"; do
+            if [ -f "$f" ]; then cp "$f" out-frankel/; fi
+          done
           if [ -f out-frankel/hakios-kernel-ufs ]; then
             (cd out-frankel && sha256sum hakios-kernel hakios-kernel-ufs mach.development.bcm2837 mach.development.bcm2837.unstripped > KERNEL-SHA256SUMS)
           fi

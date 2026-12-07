@@ -24,6 +24,7 @@
 - **Frankel XNU/QEMU run #198** (`47910380672`) was still running at 20:30 UTC; it had passed the toolchain, source setup, syntax check, Tensor G5 shim, XNU build, first-process QEMU boot, Android boot-image packaging, and was running the UFS QEMU read/write validation. The APFS-root test had not started yet.
 - **Generic XNU build #146** (`47910380663`) was still running at 20:30 UTC; XNU kernel build passed, with SoC matrix and loader steps ongoing.
 - **Previous file-volume QEMU run #197** (`47907801087`): bounded UFS file write/read-back and refusal of an unmapped LBA passed; VFS root pivot completed with error 0. The required `FILEVOL-APFS-TEST: PASS write/read/unlink` marker was absent before timeout. APFS-root userland write/read/unlink is therefore still unvalidated.
+- **Latest file-volume QEMU run #198** (`47910380672`): bounded UFS block write/read-back still passes and the APFS mount/root pivot reports success, but the userland APFS marker and final check summary are absent. The guest enters the XNU shutdown/unmount path before the loader timeout. The next run adds APFS-resident progress markers and preserves the synthetic disk image plus a changed-byte report so the last completed userland stage can be identified. No APFS-root write/read/unlink success is claimed.
 - **Hardware boundary:** no physical Pixel 10 boot or physical storage write has been validated. QEMU results are not phone evidence.
 
 ### Next actions
