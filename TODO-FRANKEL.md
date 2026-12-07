@@ -36,20 +36,11 @@
 
 ---
 
+## Historical notes
 
-- **Historical display work:** guarded PE_Video handoff recovery and the QEMU framebuffer screenshot check were integrated. The visible red/green IOSurface self-test mentioned in earlier snapshots has since been removed; a synthetic pattern is not used as display evidence.
-- **Latest main commit:** `9da092b` regenerates the boot-argument catalogue with `filevol_qemu_test` marked `KU` (kernel + user space), 104 user-space arguments, and the corrected source references. The Android IPSW preflight and its synthetic tests were added in `5713ead`.
-- **Frankel validation:** run #197 (`47907801087`, commit `f9fc504`) is currently at the QEMU first-process smoke test. Run #196 proved PID 1 (uid 0) in QEMU; the former red/green IOSurface pattern was a temporary diagnostic and has since been removed. It failed because the readiness marker confused the logical 1125x2436 mode with the physical 1080x2424 panel. The marker now checks the physical-panel clause. Screenshot capture and the APFS/file-volume QEMU steps still need fresh evidence.
-- **General CI:** run #327 (`47907868291`, commit `9da092b`) passed the boot-argument catalogue and 37 steps overall, then failed `tools/docs-gen.py --check` because `docs/reference/drivers.md` is stale against the synced device/SoC sources. The IPSW preflight test is later in the workflow and has not run yet; fix the generated drivers page, then rerun the complete suite.
-- **Hardware boundary:** no physical Pixel 10 boot has been validated; no partition has been flashed, erased, reformatted or written. QEMU results must not be described as a phone test.
+Earlier status snapshots and superseded run details are preserved in Git history. The
+current status and next actions are maintained at the top of this file.
 
-### Next actions
-
-1. Read run #193 after it finishes. Require the MiniIOSurface red/green readback, non-black framebuffer screenshot, successful APFS root pivot, APFS write/read/unlink marker, and host-side extent-confinement proof.
-2. If any check fails, inspect that run's exact log and fix only the demonstrated failure; rebuild and rerun on `main`.
-3. After the native CPU display and writable APFS QEMU path both pass, start the Android-local IPSW selection and image-generation workflow. Keep Android's existing data and boot path untouched.
-
----
 
 **Scope:** bring up Scion's bare-metal XNU path exclusively on the Google Pixel 10 (Tensor G5 / `lga`). Other device trees, drivers, configs and tests are retained as read-only engineering references; they are not compatibility targets and must not constrain the Frankel design.
 **Working branch:** `main` only.
