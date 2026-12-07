@@ -1638,13 +1638,26 @@ run_kernel(int have_checkpoint, uint64_t checkpoint)
 	 * arguments must win, which means ours must not come first.
 	 */
 	int own_serial = 0;
+	int own_lga_kick = 0;
 	for (const char *c = pi.cmdline; *c; c++) {
 		own_serial |= starts_with(c, "serial=");
+		own_lga_kick |= starts_with(c, "lga_kick=") && (c == pi.cmdline || c[-1] == ' ');
 	}
 	const char *base_cmdline = (PLAT->uart != 0 && !own_serial) ? "debug=0x8 serial=3 " : "debug=0x8 ";
 	uint32_t n = 0;
 	for (const char *c = base_cmdline; *c && n < BOOT_LINE_LENGTH - 1; c++) {
 		ba->commandLine[n++] = *c;
+	}
+	/*
+	 * Frankel's command-mode panel needs a periodic DPU frame start.
+	 * The QEMU platform has a RAM GOP framebuffer but no LGA DPU, so
+	 * only the real Frankel platform gets this default. A payload's
+	 * explicit lga_kick= value always wins (including lga_kick=0).
+	 */
+	if (PLAT == &platform_frankel && !own_lga_kick) {
+		for (const char *c = "lga_kick=60 "; *c && n < BOOT_LINE_LENGTH - 1; c++) {
+			ba->commandLine[n++] = *c;
+		}
 	}
 	if (splash_forced_verbose) {
 		for (const char *c = "-v "; *c && n < BOOT_LINE_LENGTH - 1; c++) {
