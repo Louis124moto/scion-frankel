@@ -28,7 +28,7 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [x] Confirm the shim discovers the boot framebuffer and exposes it as GOP; xnuloader consumes GOP to populate XNU's video handoff.
 - [ ] Compile and validate the existing XNU 8796 `MiniIOMobileFramebuffer`/`MiniIOSurface` CPU path with the PE_Video recovery patch staged on `feature/frankel-software-display`. The services are already started by `GenericARMPE`; the QEMU screenshot test now captures the synthetic GOP and rejects an all-black RGB frame, but CI has not yet validated it.
 - [ ] The native Mini framebuffer compositor is already the CPU rasterizer; verify CoreAnimation surfaces reach it in QEMU after the boot framebuffer handoff is recovered.
-- [ ] Writable APFS root test is not yet proven. V3 completes `vfs_switch_root()` (`error: 0`); the previous run enters the shutdown path before its required userland markers. The filevol self-test now runs `/etc/rc` from the new APFS root rather than the outgoing `/redwood` mount; rerun CI to validate the test remains alive and reports write/read/unlink.
+- [ ] Writable APFS root test is not yet proven. V3 completes `vfs_switch_root()` (`error: 0`); the previous run enters the shutdown path before its required userland markers. The filevol self-test now uses the kernel's existing `filevol_qemu_test=1` gate (avoiding a second trailing boot argument) and runs `/etc/rc` from the new APFS root rather than the outgoing `/redwood` mount; rerun CI to validate the test remains alive and reports write/read/unlink.
 
 ## Phase 1 — Complete the QEMU XNU/APFS boot path
 
