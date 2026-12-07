@@ -81,6 +81,10 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-1. Re-run the writable APFS QEMU test after moving its `rc` execution to the new root; verify userland markers and bounded disk changes.
-2. Compile and test the PE_Video recovery patch with the existing MiniIOMobileFramebuffer CPU compositor; capture a non-black QEMU framebuffer; do not enable unverified DPU MMIO.
-3. Once the native display path is validated, implement the Android-local IPSW-to-image workflow.
+- Development branch: `feature/frankel-software-display`.
+- Latest branch head: `d89849d` (draft PR #1).
+- Dedicated `xnu-frankel-linux` run `47900807679` is still queued at older head `11c8614`; it has no jobs yet. No validation of the latest PE_Video/IOSurface patch or screenshot has completed.
+
+1. Obtain a fresh dedicated Frankel workflow run at the latest head; fix compile or QEMU failures until the CPU IOSurface red/green readback and non-black screenshot pass.
+2. Validate the writable APFS QEMU test with the `filevol_qemu_test=1` gate, `-v`, and `/etc/rc` from the new root; verify write/read/unlink and bounded disk changes.
+3. Only after the native display path passes, implement the Android-local IPSW-to-image workflow.
