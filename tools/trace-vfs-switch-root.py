@@ -102,28 +102,73 @@ clear_mntk_backs_root_callback(mount_t mp, __unused void *arg)
         "clear-root callback",
     ),
     (
-        "\t\tprintf(\\"will preserve mountpoint across pivot: /%s\\\\n\\", pmi->pm_path);\\n\\t}\\n\\n\\t/*\\n\\t * --",
-        "\t\tprintf(\\"will preserve mountpoint across pivot: /%s\\\\n\\", pmi->pm_path);\\n\\t}\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: prepared mountpoints\\\\n\\");\\n\\n\\t/*\\n\\t * --",
+        """\t\tprintf("will preserve mountpoint across pivot: /%s\\n", pmi->pm_path);
+\t}
+
+\t/*
+\t * --""",
+        """\t\tprintf("will preserve mountpoint across pivot: /%s\\n", pmi->pm_path);
+\t}
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: prepared mountpoints\\n");
+
+\t/*
+\t * --""",
         "prepared mountpoints",
     ),
     (
-        "\tfor (size_t i = 0; i < countof(preserved); i++) {\\n\\t\\tstruct preserved_mount *pmi = preserved[i];\\n\\t\\tif (pmi->pm_rootvnode == NULLVP) {\\n\\t\\t\\tcontinue;\\n\\t\\t}\\n\\n\\t\\tpmi->pm_mount = pmi->pm_rootvnode->v_mount;\\n\\t}\\n\\n\\tlck_rw_lock_exclusive(&rootvnode_rw_lock);",
-        "\tfor (size_t i = 0; i < countof(preserved); i++) {\\n\\t\\tstruct preserved_mount *pmi = preserved[i];\\n\\t\\tif (pmi->pm_rootvnode == NULLVP) {\\n\\t\\t\\tcontinue;\\n\\t\\t}\\n\\n\\t\\tpmi->pm_mount = pmi->pm_rootvnode->v_mount;\\n\\t}\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: before rootvnode lock\\\\n\\");\\n\\tlck_rw_lock_exclusive(&rootvnode_rw_lock);\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: acquired rootvnode lock\\\\n\\");",
+        """\tfor (size_t i = 0; i < countof(preserved); i++) {
+\t\tstruct preserved_mount *pmi = preserved[i];
+\t\tif (pmi->pm_rootvnode == NULLVP) {
+\t\t\tcontinue;
+\t\t}
+
+\t\tpmi->pm_mount = pmi->pm_rootvnode->v_mount;
+\t}
+
+\tlck_rw_lock_exclusive(&rootvnode_rw_lock);""",
+        """\tfor (size_t i = 0; i < countof(preserved); i++) {
+\t\tstruct preserved_mount *pmi = preserved[i];
+\t\tif (pmi->pm_rootvnode == NULLVP) {
+\t\t\tcontinue;
+\t\t}
+
+\t\tpmi->pm_mount = pmi->pm_rootvnode->v_mount;
+\t}
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: before rootvnode lock\\n");
+\tlck_rw_lock_exclusive(&rootvnode_rw_lock);
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: acquired rootvnode lock\\n");""",
         "rootvnode lock",
     ),
     (
-        "\tset_rootvnode(incoming_rootvnode);\\n\\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);",
-        "\tset_rootvnode(incoming_rootvnode);\\n\\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: rootvnode updated\\\\n\\");",
+        """\tset_rootvnode(incoming_rootvnode);
+\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);""",
+        """\tset_rootvnode(incoming_rootvnode);
+\tlck_rw_unlock_exclusive(&rootvnode_rw_lock);
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: rootvnode updated\\n");""",
         "rootvnode updated",
     ),
     (
-        "\t\\tmount_list_unlock();\\n\\t}\\n\\n\\t/*\\n\\t * Fixups across all volumes",
-        "\t\\tmount_list_unlock();\\n\\t}\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: mount list updated\\\\n\\");\\n\\n\\t/*\\n\\t * Fixups across all volumes",
+        """\t\tmount_list_unlock();
+\t}
+
+\t/*
+\t * Fixups across all volumes""",
+        """\t\tmount_list_unlock();
+\t}
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: mount list updated\\n");
+
+\t/*
+\t * Fixups across all volumes""",
         "mount list updated",
     ),
     (
-        "\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);\\n\\tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);",
-        "\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: before mount fixups\\\\n\\");\\n\\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: mntonname fixups complete\\\\n\\");\\n\\tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);\\n\\tprintf(\\"HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: clear-root fixups complete\\\\n\\");",
+        """\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);
+\tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);""",
+        """\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: before mount fixups\\n");
+\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: mntonname fixups complete\\n");
+\tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);
+\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: clear-root fixups complete\\n");""",
         "mount fixups",
     ),
 ]
