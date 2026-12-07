@@ -1,37 +1,39 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-07 (20:55 UTC)
+## Current status — 2026-12-07 (21:25 UTC)
 
 ### Verified CI and repository state
 
-- Branch: main only. Pushed HEAD at the start of this work: 08d6291f07b0d8c2ed44c70d169748ff56ce1cf7.
-- General check #333 (47913785756): passed, including generated documentation, device/SoC validation, IPSW metadata inspector synthetic ZIP64/profile tests, and APFS tooling self-tests.
-- Generic XNU build #146 (47910380663): completed successfully through the reference kernel matrix, including the Galaxy S9 kernel. This is not Pixel 10 hardware validation.
-- Frankel XNU/QEMU #201 (47913785770): completed. The Tensor G5 shim, Frankel kernel, loader, RAM-root PID 1, Android boot-image packaging smoke test, and read-only UFS QEMU path passed. The file-backed APFS test failed as described below.
-- Hardware boundary: no physical Pixel 10 boot, physical panel output, or physical storage write has been validated. QEMU results are not phone evidence.
-- Display smoke: removed the visible QEMU-only red/green IOSurface checkerboard and its fb_test boot argument. The screenshot now captures only the real boot console; it does not validate CoreAnimation composition or the physical DPU/panel.
+- Branch: main only. Pushed HEAD: e103eb48f0555842e0cb88b4f5de47da79175c97.
+- General check #334 (47916453621): failed only at the executable-bit policy because qemu/filevol-write-test.py was recorded as 100644. A mode-only correction to 100755 is prepared.
+- Android builder workflow #1 (47916453629): stopped before Gradle because android-actions/setup-android requested the removed legacy SDK package named tools. The workflow now requests platform-tools only; the SDK 35 platform/build-tools install and Gradle compile have not run yet.
+- Frankel XNU/QEMU #202 (47916453651): kernel, loader, RAM PID 1, read-only UFS QEMU path, APFS mount and root pivot passed. The APFS create request returned EROFS as the APFS VFS is designed to do. The run failed only because the old harness expected unsupported APFS create/write/read/unlink.
+- Generic XNU build #147 (47916453614): still running.
+- Previous generic XNU build #146 completed successfully. Previous general check #333 passed, including synthetic IPSW inspector and APFS tooling tests.
+- Hardware boundary: no physical Pixel 10 boot, physical panel output, or physical storage write has been validated.
 
-### File-backed APFS: exact failure from run #201
+### APFS and file-volume behavior
 
-- UFS step 5 / GPT discovery and bounded UFS write/read-back/restore plus unmapped-LBA refusal passed.
-- APFS mounted read-write and vfs_switch_root completed with error 0.
-- The userland trace reached APFS_TEST:BEGIN, then APFS_TEST:CREATE_OPEN_FAIL; read-back consequently failed. The remaining filesystem checks completed and reported 12 checks, 1 failed.
-- The APFS test and progress file were incorrectly aimed at /share. After pivot, the old RAM root is at /redwood, and the trace shows the share directory at /redwood/share; this does not establish that /share exists on the new APFS root. The test is being redirected to an existing /etc directory on the new root, with the original open errno logged.
-- The QEMU diagnostic script previously searched for progress strings only in the disk image, missing the console trace. It now searches both the image and QEMU log. The host diff found zero changed bytes in run #201, so no APFS write/read/unlink success is claimed.
+- The UFS file-volume block device can perform an explicitly enabled, extent-confined block write/read-back/restore and refuses unmapped LBAs. This is the layer tested by the low-level QEMU test.
+- The APFS VFS in this XNU fork deliberately mounts every APFS volume MNT_RDONLY. Its vnode operations are read-only. The existing apfs_write_in_place helper is not connected to VFS, the mount has no device write callback, and the helper only changes bytes in an existing file; it cannot create or unlink files.
+- Run #202 confirms that a create request returns EROFS. This is expected, not evidence of a bad path or UFS failure. The QEMU test is being corrected to assert EROFS and require the complete synthetic disk image to remain byte-for-byte unchanged after the bounded UFS write/restore.
+- Do not claim APFS create/write/unlink support. A future writable APFS path needs a VFS write operation, device write callback, UBC cache invalidation, and a transactional metadata writer for allocation, create/unlink and checkpoint updates. Persistent runtime state remains in the separately bounded var_store path for now.
 
-### Independent work prepared while QEMU ran
+### Parallel work
 
-- Software rasterizer: fixed the fully transparent blit case so it reports no change and no damage; damage bounds now cover only pixels actually written. Regression tests cover transparent no-op and transparent-edge damage. This patch is prepared for main; sanitizer CI has not yet run.
-- Android IPSW app: a native Kotlin app milestone is prepared in android-builder/: SAF picker, private streaming import, resume for the same document URI/size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic JVM tests, and a dedicated debug-APK workflow. It has not yet been built by CI or installed on the Pixel 10. It does not yet extract/decompress IPSW payloads or generate APFS images.
+- Software rasterizer: fully transparent blits report no change and no damage; damage bounds cover only pixels actually written. Regression tests cover transparent no-op and transparent-edge damage. Sanitizer CI is pending.
+- Android IPSW app: native Kotlin source is prepared in android-builder/: SAF picker, private streaming import, resume for the same URI and size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic XML/binary plist JVM tests, and a dedicated debug-APK workflow. It has not yet been built by CI or installed on the Pixel 10. It does not yet extract/decompress IPSW payloads or generate APFS images.
+- Display: removed the visible QEMU-only red/green IOSurface checkerboard and fb_test boot argument. The QEMU screenshot captures only the real boot console; it does not validate CoreAnimation composition or the physical DPU/panel.
+- DPU safety: the opt-in frame scheduler has a prepared null-allocation guard. No physical frame scheduling or panel operation is validated.
 
 ### Next actions
 
-1. Push the prepared work to main now that QEMU run #201 has completed; let general CI and the dedicated Android build run.
-2. Inspect and fix the next Frankel APFS QEMU result. Require the exact PASS marker, zero failed checks, and changed-byte confinement to the mapped APFS file extent.
-3. If the Android workflow fails, fix the actual Gradle/Kotlin issue and rerun it. Then continue with bounded IPSW extraction and LZBITMAP decompression.
-4. Continue the production display path audit independently; the QEMU screenshot verifies only the inherited boot-console framebuffer, not CoreAnimation composition or physical panel/DPU operation.
-5. Keep all Apple firmware and extracted Apple payloads local. Never commit them or upload them to CI.
+1. Correct the QEMU APFS test to expect EROFS, verify the read-only mount, and require a byte-for-byte unchanged synthetic disk after UFS block write/read-back/restore.
+2. Wait for generic build #147 to finish, then push the prepared work to main. Run general CI, the dedicated Android Gradle/JVM tests and debug APK build.
+3. Fix any actual Gradle/Kotlin errors. Then continue with bounded IPSW extraction and LZBITMAP decompression.
+4. Continue the production display path independently; QEMU screenshot evidence is limited to the inherited boot-console framebuffer.
+5. Keep all Apple firmware and extracted Apple payloads local; never commit them or upload them to CI.
 
 
 ---
