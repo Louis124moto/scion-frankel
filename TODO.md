@@ -82,7 +82,7 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 ## Current active work
 
 - Development branch: `feature/frankel-software-display`.
-- Latest branch head: `27f629d` (draft PR #1).
+- Latest branch head: the current head of draft PR #1 (see GitHub for the exact SHA).
 - Dedicated `xnu-frankel-linux` run `47900807679` is still queued at older head `11c8614`; it has no jobs yet. No validation of the latest PE_Video/IOSurface patch or screenshot has completed.
 
 1. Obtain a fresh dedicated Frankel workflow run at the latest head; fix compile or QEMU failures until the CPU IOSurface red/green readback and non-black screenshot pass.
