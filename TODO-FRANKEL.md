@@ -1,5 +1,22 @@
 # Pixel 10 (frankel) port — engineering TODO
 
+
+## Current status — 2026-12-07
+
+- **Active branch: `main` only.** The Frankel software-display integration is on main (source integration commit `85d09add`): guarded PE_Video handoff recovery, the native CPU MiniIOSurface compositor self-test, and a QEMU framebuffer screenshot check. No GPU acceleration or physical panel support is claimed.
+- **Latest main commit:** `4ec457b` regenerates `docs/boot-args.md`, `configs/boot-args.lst`, and `configs/symbols.tsv` after the userland test argument changed from `filevol_selftest` to `filevol_qemu_test`. The old argument is no longer read; the generated catalogue now removes it.
+- **Frankel validation:** workflow run `47904785071` (#193), on main's code including the display and APFS changes, is in progress at XNU dependency setup. Earlier run #192 was cancelled when the newer run superseded it. The last completed Frankel run predates these changes and is not evidence that the new tests pass.
+- **General CI:** run `47904785033` (#317) is still checking the pre-regeneration commit. Runs #314/#315 failed at the boot-argument catalogue check because the generated files had not yet been refreshed. The catalogue fix is committed, but no CI run has yet validated that docs-only commit.
+- **Hardware boundary:** no physical Pixel 10 boot has been validated; no partition has been flashed, erased, reformatted or written. QEMU results must not be described as a phone test.
+
+### Next actions
+
+1. Read run #193 after it finishes. Require the MiniIOSurface red/green readback, non-black framebuffer screenshot, successful APFS root pivot, APFS write/read/unlink marker, and host-side extent-confinement proof.
+2. If any check fails, inspect that run's exact log and fix only the demonstrated failure; rebuild and rerun on `main`.
+3. After the native CPU display and writable APFS QEMU path both pass, start the Android-local IPSW selection and image-generation workflow. Keep Android's existing data and boot path untouched.
+
+---
+
 **Scope:** bring up Scion's bare-metal XNU path exclusively on the Google Pixel 10 (Tensor G5 / `lga`). Other device trees, drivers, configs and tests are retained as read-only engineering references; they are not compatibility targets and must not constrain the Frankel design.
 **Working branch:** `main` only.
 **Baseline inspected:** `8accc9ca1095c0b8cae5fc41e2b40e08a94bf51a` (2026-12-03).
