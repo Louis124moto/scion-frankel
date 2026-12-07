@@ -81,9 +81,9 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-- Development branch: `feature/frankel-software-display`.
-- Latest branch head: the current head of draft PR #1 (see GitHub for the exact SHA).
-- Dedicated `xnu-frankel-linux` run `47900807679` is still queued at older head `11c8614`; it has no jobs yet. No validation of the latest PE_Video/IOSurface patch or screenshot has completed.
+- Active development branch: `main` (all subsequent project commits go directly to `main`).
+- The framebuffer/APFS integration was merged in commit `85d09add` from PR #1.
+- The previous dedicated workflow run was queued against an older commit; it does not validate the merged changes.
 
 1. Obtain a fresh dedicated Frankel workflow run at the latest head; fix compile or QEMU failures until the CPU IOSurface red/green readback and non-black screenshot pass.
 2. Validate the writable APFS QEMU test with the `filevol_qemu_test=1` gate, `-v`, and `/etc/rc` from the new root; verify write/read/unlink and bounded disk changes.
