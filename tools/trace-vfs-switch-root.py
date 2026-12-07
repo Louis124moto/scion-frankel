@@ -9,7 +9,7 @@ if len(sys.argv) != 2:
 
 path = Path(sys.argv[1]) / "bsd/vfs/vfs_subr.c"
 source = path.read_text()
-version_marker = "HAKIOS_VFS_SWITCH_ROOT_TRACE_V2:"
+version_marker = "HAKIOS_VFS_SWITCH_ROOT_TRACE_V3:"
 if version_marker in source:
     raise SystemExit(0)
 
@@ -17,7 +17,11 @@ if version_marker in source:
 # during CI, so this is safe and leaves the repository's pinned source untouched.
 source = "\n".join(
     line for line in source.splitlines()
-    if "HAKIOS_VFS_SWITCH_ROOT_TRACE:" not in line
+    if not any(marker in line for marker in (
+        "HAKIOS_VFS_SWITCH_ROOT_TRACE:",
+        "HAKIOS_VFS_SWITCH_ROOT_TRACE_V2:",
+        "HAKIOS_VFS_FIXUP_TRACE:",
+    ))
 ) + "\n"
 
 replacements = [
@@ -47,10 +51,15 @@ mntonname_fixup_callback(mount_t mp, __unused void *arg)
 \treturn error;
 }""",
         """static int
-mntonname_fixup_callback(mount_t mp, __unused void *arg)
+mntonname_fixup_callback(mount_t mp, void *arg)
 {
 \tint error = 0;
 
+\tif (mp == (mount_t)arg) {
+\t\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V3: skip outgoing root mount; its path is already %s\\n",
+\t\t    mp->mnt_vfsstat.f_mntonname);
+\t\treturn 0;
+\t}
 \tprintf("HAKIOS_VFS_FIXUP_TRACE: enter %s\\n", mp->mnt_vfsstat.f_mntonname);
 \tif ((strncmp(&mp->mnt_vfsstat.f_mntonname[0], "/", sizeof("/")) == 0) ||
 \t    (strncmp(&mp->mnt_vfsstat.f_mntonname[0], "/dev", sizeof("/dev")) == 0)) {
@@ -165,7 +174,7 @@ clear_mntk_backs_root_callback(mount_t mp, __unused void *arg)
         """\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);
 \tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);""",
         """\tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: before mount fixups\\n");
-\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, NULL);
+\tvfs_iterate(0 /* flags */, mntonname_fixup_callback, outgoing);
 \tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: mntonname fixups complete\\n");
 \tvfs_iterate(0 /* flags */, clear_mntk_backs_root_callback, NULL);
 \tprintf("HAKIOS_VFS_SWITCH_ROOT_TRACE_V2: clear-root fixups complete\\n");""",
