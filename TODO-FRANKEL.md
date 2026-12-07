@@ -9,7 +9,7 @@
 - General check #334 (47916453621): failed only at the executable-bit policy because qemu/filevol-write-test.py was recorded as 100644. A mode-only correction to 100755 is prepared.
 - Android builder workflow #1 (47916453629): stopped before Gradle because android-actions/setup-android requested the removed legacy SDK package named tools. The workflow now requests platform-tools only; the SDK 35 platform/build-tools install and Gradle compile have not run yet.
 - Frankel XNU/QEMU #202 (47916453651): kernel, loader, RAM PID 1, read-only UFS QEMU path, APFS mount and root pivot passed. The APFS create request returned EROFS as the APFS VFS is designed to do. The run failed only because the old harness expected unsupported APFS create/write/read/unlink.
-- Generic XNU build #147 (47916453614): still running.
+- Generic XNU build #147 (47916453614): completed successfully (19 steps, no failures).
 - Previous generic XNU build #146 completed successfully. Previous general check #333 passed, including synthetic IPSW inspector and APFS tooling tests.
 - Hardware boundary: no physical Pixel 10 boot, physical panel output, or physical storage write has been validated.
 
@@ -29,9 +29,9 @@
 
 ### Next actions
 
-1. Correct the QEMU APFS test to expect EROFS, verify the read-only mount, and require a byte-for-byte unchanged synthetic disk after UFS block write/read-back/restore.
-2. Wait for generic build #147 to finish, then push the prepared work to main. Run general CI, the dedicated Android Gradle/JVM tests and debug APK build.
-3. Fix any actual Gradle/Kotlin errors. Then continue with bounded IPSW extraction and LZBITMAP decompression.
+1. Push the prepared work to main now that generic build #147 has passed. Run general CI, the corrected Frankel QEMU test, and the Android Gradle/JVM tests plus debug APK build.
+2. Fix any actual compile/test errors from those runs; do not mark the APFS test complete without the EROFS marker, zero-failure summary, and unchanged synthetic disk.
+3. Continue with bounded IPSW extraction and LZBITMAP decompression after the Android intake milestone builds.
 4. Continue the production display path independently; QEMU screenshot evidence is limited to the inherited boot-console framebuffer.
 5. Keep all Apple firmware and extracted Apple payloads local; never commit them or upload them to CI.
 
