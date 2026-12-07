@@ -24,7 +24,7 @@
 
 - Software rasterizer: fully transparent blits report no change and no damage; damage bounds cover only pixels actually written. Regression tests cover transparent no-op and transparent-edge damage. Sanitizer CI is pending.
 - Android IPSW app: native Kotlin source is prepared in android-builder/: SAF picker, private streaming import, resume for the same URI and size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic XML/binary plist JVM tests, and a dedicated debug-APK workflow. It has not yet been built by CI or installed on the Pixel 10. It does not yet extract/decompress IPSW payloads or generate APFS images.
-- Display: removed the visible QEMU-only red/green IOSurface checkerboard and fb_test boot argument. The QEMU screenshot captures only the real boot console; it does not validate CoreAnimation composition or the physical DPU/panel.
+- Display: a prepared change removes the visible QEMU-only red/green IOSurface checkerboard and fb_test boot argument. The QEMU screenshot will capture only the real boot console; it does not validate CoreAnimation composition or the physical DPU/panel.
 - DPU safety: the opt-in frame scheduler has a prepared null-allocation guard. No physical frame scheduling or panel operation is validated.
 
 ### Next actions
