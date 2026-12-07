@@ -26,7 +26,7 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [ ] No bare-metal Pixel 10 boot has been observed; all Frankel results remain QEMU/host-only.
 - [ ] No physical framebuffer address, SMMU mapping, cache policy or panel frame presentation has been verified.
 - [x] Confirm the shim discovers the boot framebuffer and exposes it as GOP; xnuloader consumes GOP to populate XNU's video handoff.
-- [ ] Compile and validate the existing XNU 8796 `MiniIOMobileFramebuffer`/`MiniIOSurface` CPU path with the PE_Video recovery patch staged on `feature/frankel-software-display`. The services are already started by `GenericARMPE`; the recovery patch and synthetic-GOP QEMU assertion are not yet validated.
+- [ ] Compile and validate the existing XNU 8796 `MiniIOMobileFramebuffer`/`MiniIOSurface` CPU path with the PE_Video recovery patch staged on `feature/frankel-software-display`. The services are already started by `GenericARMPE`; the QEMU screenshot test now captures the synthetic GOP and rejects an all-black RGB frame, but CI has not yet validated it.
 - [ ] The native Mini framebuffer compositor is already the CPU rasterizer; verify CoreAnimation surfaces reach it in QEMU after the boot framebuffer handoff is recovered.
 - [ ] Writable APFS root test is not yet proven. V3 completes `vfs_switch_root()` (`error: 0`); the previous run enters the shutdown path before its required userland markers. The filevol self-test now runs `/etc/rc` from the new APFS root rather than the outgoing `/redwood` mount; rerun CI to validate the test remains alive and reports write/read/unlink.
 
@@ -82,5 +82,5 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 ## Current active work
 
 1. Re-run the writable APFS QEMU test after moving its `rc` execution to the new root; verify userland markers and bounded disk changes.
-2. Compile and test the PE_Video recovery patch with the existing MiniIOMobileFramebuffer CPU compositor; do not enable unverified DPU MMIO.
+2. Compile and test the PE_Video recovery patch with the existing MiniIOMobileFramebuffer CPU compositor; capture a non-black QEMU framebuffer; do not enable unverified DPU MMIO.
 3. Once the native display path is validated, implement the Android-local IPSW-to-image workflow.
