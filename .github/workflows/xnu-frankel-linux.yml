@@ -227,15 +227,14 @@ jobs:
           grep -q 'CurrentEL=1' frankel-qemu.log
           grep -q 'Hello from user space on Darwin!' frankel-qemu.log
           grep -q 'I am process 1, uid 0' frankel-qemu.log
-          grep -q 'SWEET FB: AppleCLCD 1080x2424 stride 4320' frankel-qemu.log
-          grep -q 'SWEET SURF: .* registered' frankel-qemu.log
+          grep -q 'MiniIOMobileFramebuffer: display 1080x2424' frankel-qemu.log
           grep -q 'kernel returned: log at' frankel-qemu.log
           if grep -q 'Panicked task' frankel-qemu.log; then
             echo "QEMU guest panicked before the loader's scheduled return" >&2
             exit 1
           fi
           echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
-          echo "Synthetic GOP framebuffer registered with CPU-only AppleCLCD and IOSurfaceRoot services in QEMU; DPU MMIO kicker explicitly disabled in QEMU. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+          echo "Synthetic GOP framebuffer recovered through XNU PE_Video and composited by MiniIOMobileFramebuffer's CPU path in QEMU; DPU MMIO kicker explicitly disabled. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
         run: |
