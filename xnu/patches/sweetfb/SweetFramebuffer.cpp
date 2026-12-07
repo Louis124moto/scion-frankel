@@ -29,7 +29,7 @@
  *      the panel itself stays powered (AMOLED black pixels are off).
  *   18 IsMainDisplay,
  *   28 GetDotPitch, 72 Enable/DisableNotifications [func, refcon, type, 0]
- * Everything else is accepted and logged once.
+ * Unknown selectors return kIOReturnUnsupported and are logged once.
  *
  * SwapEnd copies the enabled layers' surfaces into the panel memory (no
  * scaling, CPU copy). Vsync (notification type 5) is a 60 Hz timer that
@@ -508,6 +508,9 @@ AppleCLCD::start(IOService *provider)
 		return false;
 	}
 	uint32_t hz = 10;
+#if defined(ARM64_BOARD_CONFIG_FRANKEL)
+	hz = 60;
+#endif
 #if defined(ARM64_BOARD_CONFIG_A5XELTE)
 	/* A5's 1080x1920 panel copies 8.29 MB per full frame. Keep the
 	 * donor's 10 Hz default while allowing 30 Hz on this board. */
@@ -541,6 +544,9 @@ AppleCLCD::start(IOService *provider)
 	setProperty(kIOUserClientClassKey, "IOMobileFramebufferUserClient");
 	setProperty("external", false);
 	setProperty("DisplayPipePlaneBaseAlignment", 64ULL, 32);
+	#if defined(ARM64_BOARD_CONFIG_FRANKEL)
+	sweet_fb_cav = 1;
+#endif
 	PE_parse_boot_argn("sweetfb_cav", &sweet_fb_cav, sizeof(sweet_fb_cav));
 	{
 		/* also on with boot-arg sweetspeed&2048 */
@@ -629,6 +635,7 @@ AppleCLCD::vsyncFired(OSObject *owner, IOTimerEventSource *sender)
 	};
 
 	IOLockLock(fb->fLock);
+	IOLockWakeup(fb->fLock, &fb->fVsyncCount, false);
 	for (unsigned int i = 0; i < fb->fClients->getCount(); i++) {
 		IOMobileFramebufferUserClient *client =
 		    (IOMobileFramebufferUserClient *)fb->fClients->getObject(i);
@@ -1903,8 +1910,18 @@ IOMobileFramebufferUserClient::externalMethod(uint32_t selector, IOExternalMetho
 			IOLog("SWEET FB: display %s\n", off ? "off" : "on");
 		}
 		break;
-	case kSweetFBSwapWait:
+	case kSweetFBSwapWait: {
+		uint64_t before;
+		IOLockLock(fFB->fLock);
+		before = fFB->fVsyncCount;
+		while (fFB->fVsyncCount == before) {
+			IOLockSleep(fFB->fLock, &fFB->fVsyncCount, THREAD_UNINT);
+		}
+		IOLockUnlock(fFB->fLock);
+		break;
+	}
 	default:
+		ret = kIOReturnUnsupported;
 		break;
 	}
 
