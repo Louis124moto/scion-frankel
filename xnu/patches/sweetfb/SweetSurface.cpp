@@ -29,9 +29,9 @@
  * into each task that creates or looks it up; mappings are counted per
  * client and dropped on release or close.
  *
- * Values, notifications, accelerators and shared events are accepted and
- * ignored (logged once per selector). Wrapping client memory (sel 6/7)
- * wires the caller's pages (IOMemoryDescriptor::withAddressRange).
+ * Unsupported selectors return kIOReturnUnsupported and are logged once.
+ * Wrapping client memory (sel 6/7) wires the caller's pages
+ * (IOMemoryDescriptor::withAddressRange).
  */
 #include "SweetSurface.h"
 
@@ -1146,15 +1146,8 @@ IOSurfaceRootUserClient::externalMethodInner(uint32_t selector, IOExternalMethod
 		sweet_surf_log_once("sel", selector);
 		return wrap(selector, args);
 	default:
-		/* Values, notifications, ownership, timestamps...: accept and ignore. */
-		for (uint32_t i = 0; i < args->scalarOutputCount; i++) {
-			args->scalarOutput[i] = 0;
-		}
-		if (args->structureOutput != NULL) {
-			bzero(args->structureOutput, args->structureOutputSize);
-		}
 		sweet_surf_log_once("sel", selector);
-		return kIOReturnSuccess;
+		return kIOReturnUnsupported;
 	}
 }
 
