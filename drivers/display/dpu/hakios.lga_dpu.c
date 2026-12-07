@@ -12,7 +12,7 @@
  * last one has moved the counter (or has had a few periods to).
  *
  * lga_kick=HZ writes the two frame-start registers only after the chip id is 0x9400 and output 0 is in command mode
- * (0xB6008 bit 1). Frankel defaults to 60 Hz; lga_kick=0 explicitly disables it. lga_fb_dump=1 is a separate one-shot inventory:
+ * (0xB6008 bit 1). lga_fb_dump=1 is a separate one-shot inventory: it selects the active FE0 and FE1 register-read banks and
  * restores both original selectors, then reads all enabled plane metadata and the DPU SMMU control/ack registers. It does not configure scan-out.
  * lga_dpu=BASE overrides the DPU MMIO base for a RAM-backed test. Built into the Pixel 10's kernel alone (configs/lga.config),
  * off unless lga_kick= or lga_fb_dump= asks. Neither path has been run on a physical Pixel 10.
@@ -24,7 +24,6 @@
 #include <kern/thread_call.h>
 #include <machine/machine_routines.h>
 #include <pexpert/pexpert.h>
-#include <bsd/dev/hakios.drivers.h>
 #include <sys/hakios.log.h>
 #include <sys/hakios.xnu.h>
 #include "hakios.lga_fb_regs.h"
@@ -184,15 +183,10 @@ __startup_func
 static void
 lga_kick_init(void)
 {
-	#if defined(HAKIOS_DEVICE_IS_FRANKEL)
-	uint32_t hz = 60, dump = 0;
-#else
 	uint32_t hz = 0, dump = 0;
-#endif
 	uint64_t base = LGA_DPU_PA;
 	uint32_t id;
-	PE_parse_boot_argn("lga_kick", &hz, sizeof(hz));
-	bool do_kick = hz != 0;
+	bool do_kick = PE_parse_boot_argn("lga_kick", &hz, sizeof(hz)) && hz != 0;
 	bool do_dump = PE_parse_boot_argn("lga_fb_dump", &dump, sizeof(dump)) && dump != 0;
 
 	if (!do_kick && !do_dump) {
