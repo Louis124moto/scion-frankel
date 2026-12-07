@@ -275,7 +275,7 @@ fbscale	k
 fbsubtype	k
 fbtrace	k
 fbwidth	ku
-filevol_qemu_test	k
+filevol_qemu_test	ku
 fp_s9	k
 fps_log	k
 gamut	l

@@ -217,7 +217,7 @@ jobs:
           grep -q 'CurrentEL=1' frankel-qemu.log
           grep -q 'Hello from user space on Darwin!' frankel-qemu.log
           grep -q 'I am process 1, uid 0' frankel-qemu.log
-          grep -q 'MiniIOMobileFramebuffer: display 1080x2424' frankel-qemu.log
+          grep -q 'on a panel of 1080x2424' frankel-qemu.log
           grep -q 'kernel returned: log at' frankel-qemu.log
           if grep -q 'Panicked task' frankel-qemu.log; then
             echo "QEMU guest panicked before the loader's scheduled return" >&2

@@ -10,7 +10,7 @@
 - **Outputs:** the current userland/build.sh creates two different APFS images, system.apfs and root.apfs. These are separate from the XNU kernel, loader and Android boot.img; a complete boot package needs those artifacts too.
 - **Existing reusable pipeline:** sysimage/ipsw-member.py, sysimage/unpack.sh, sysimage/select-system.py, sysimage/mkvarskel.py, tools/apfs/mkapfs.py, and userland/build.sh. The current extraction recipe assumes Linux 7z, cc and a host-side unzbm; it cannot simply be run unchanged inside Android.
 - [x] Audit the current IPSW-to-APFS pipeline and document its actual supported build and output artifacts.
-- [x] Add metadata-only IPSW profile inspection with ZIP64/member/build/device checks and synthetic host tests (sysimage/ipsw-inspect.py, sysimage/ipsw-inspect-test.py).
+- [ ] Validate the metadata-only IPSW profile inspector and its synthetic ZIP64/member/build/device tests in CI (sysimage/ipsw-inspect.py, sysimage/ipsw-inspect-test.py).
 - [ ] Add the Android app project, native file picker, compatibility report and resumable workspace.
 - [ ] Port/package bounded IPSW extraction, 7z and LZBITMAP decompression for Android arm64.
 - [ ] Reuse the existing APFS writer and selection rules on Android; build both system.apfs and root.apfs.
@@ -23,8 +23,8 @@
 
 - **Active branch: `main` only.** The Frankel software-display integration is on main (source integration commit `85d09add`): guarded PE_Video handoff recovery, the native CPU MiniIOSurface compositor self-test, and a QEMU framebuffer screenshot check. No GPU acceleration or physical panel support is claimed.
 - **Latest main commit:** `4ec457b` regenerates `docs/boot-args.md`, `configs/boot-args.lst`, and `configs/symbols.tsv` after the userland test argument changed from `filevol_selftest` to `filevol_qemu_test`. The old argument is no longer read; the generated catalogue now removes it.
-- **Frankel validation:** workflow run `47905106989` (#195), on commit `4ec457b` (the same display/APFS source plus the regenerated catalogue), is in progress at host-package setup. Runs #192–#194 were cancelled by later pushes to `main`; the last completed Frankel run predates these changes and is not evidence that the new tests pass.
-- **General CI:** run `47905106746` (#320), on commit `4ec457b`, is in progress at the Tensor G5 shim audit/build. It will reach the boot-argument catalogue check after the generated files were refreshed. Runs #314/#315 failed at that check before the regeneration.
+- **Frankel validation:** run #196 (`47905872797`, commit `6d3339e`) built XNU and booted QEMU through PID 1 (uid 0); the CPU IOSurface red/green self-test passed. Its display smoke failed only because the readiness check expected the logical mode to equal the physical panel size. The log reports logical 1125x2436 on the physical 1080x2424 panel; the screenshot capture and later APFS/file-volume steps were therefore not reached. The marker is corrected in this commit.
+- **General CI:** run #325 (`47906650841`, commit `2fd55d9`) passed 30 steps and exposed the remaining generated boot-argument drift: `filevol_qemu_test` is now read by both the kernel and user space (`KU`), and the user-space count is 104. The generated documentation, list and symbol table are corrected in this commit.
 - **Hardware boundary:** no physical Pixel 10 boot has been validated; no partition has been flashed, erased, reformatted or written. QEMU results must not be described as a phone test.
 
 ### Next actions

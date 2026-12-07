@@ -718,7 +718,6 @@ Layers: **K** the kernel, **L** the loader, **U** user space (through `sysctl ke
 | `cs_relax_platform_task_ports` | K | `1002-avf-security-level.patch` | `CONFIG_CS_RELAX_PLATFORM_TASK_PORTS` |  |
 | `dl_max` | U | `inject_sb.c` | `CONFIG_DL_MAX` |  |
 | `fb_psr` | K | `hakios.exynos_dpu.c` | `CONFIG_FB_PSR` |  |
-
 | `fp_s9` | K | `hakios.exynos_iris.c` | `CONFIG_FP_S9` |  |
 | `gl` | U | `inject.c`, `inject_sb.c` | `CONFIG_GL` |  |
 | `glcompile` | U | `inject.c` | `CONFIG_GLCOMPILE` |  |
