@@ -5,8 +5,8 @@
 
 - **Active branch: `main` only.** The Frankel software-display integration is on main (source integration commit `85d09add`): guarded PE_Video handoff recovery, the native CPU MiniIOSurface compositor self-test, and a QEMU framebuffer screenshot check. No GPU acceleration or physical panel support is claimed.
 - **Latest main commit:** `4ec457b` regenerates `docs/boot-args.md`, `configs/boot-args.lst`, and `configs/symbols.tsv` after the userland test argument changed from `filevol_selftest` to `filevol_qemu_test`. The old argument is no longer read; the generated catalogue now removes it.
-- **Frankel validation:** workflow run `47904785071` (#193), on main's code including the display and APFS changes, is in progress at XNU dependency setup. Earlier run #192 was cancelled when the newer run superseded it. The last completed Frankel run predates these changes and is not evidence that the new tests pass.
-- **General CI:** run `47904785033` (#317) is still checking the pre-regeneration commit. Runs #314/#315 failed at the boot-argument catalogue check because the generated files had not yet been refreshed. The catalogue fix is committed, but no CI run has yet validated that docs-only commit.
+- **Frankel validation:** workflow run `47905106989` (#195), on commit `4ec457b` (the same display/APFS source plus the regenerated catalogue), is in progress at host-package setup. Runs #192–#194 were cancelled by later pushes to `main`; the last completed Frankel run predates these changes and is not evidence that the new tests pass.
+- **General CI:** run `47905106746` (#320), on commit `4ec457b`, is in progress at the Tensor G5 shim audit/build. It will reach the boot-argument catalogue check after the generated files were refreshed. Runs #314/#315 failed at that check before the regeneration.
 - **Hardware boundary:** no physical Pixel 10 boot has been validated; no partition has been flashed, erased, reformatted or written. QEMU results must not be described as a phone test.
 
 ### Next actions
