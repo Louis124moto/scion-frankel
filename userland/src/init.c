@@ -1769,7 +1769,8 @@ main(int argc, char **argv, char **envp)
 		test_files();
 		printf("\n=== %d checks, %d failed ===\n", checks, failures);
 		chmod("/dev/console", 0666);
-		run_rc(in_image("/etc/rc"));
+		/* The APFS file volume is now root: run its rc, not through the outgoing RAM root at /redwood. */
+		run_rc("/etc/rc");
 		printf("\n=== filevol init: done ===\n");
 		reboot(RB_HALT);
 		return failures != 0;
