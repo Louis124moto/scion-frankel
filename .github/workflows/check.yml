@@ -138,6 +138,8 @@ jobs:
         run: sh tools/sweetfb-frameinfo-test.sh
       - name: The Pixel 10 CPU software rasterizer validates pixel formats, clipping, alpha, blits, damage and hostile bounds (sanitizers)
         run: sh tools/sweetfb-raster-test.sh
+      - name: The Pixel 10 DC9x00 active framebuffer register decoder validates address, stride, geometry, format and layout (sanitizers)
+        run: sh tools/lga-fb-regs-test.sh
       - name: The Galaxy S9 secure-OS probe's DER reader (hakios.exynos_tee_der.h) keeps inside what the keymaster TA sends, mutated or cut short (sanitizers)
         run: sh tools/exynos-tee-der-test.sh
       - name: The rule that holds the Galaxy S9's M3s at 1794 MHz unless the over-current guard's stage two allows more (hakios.exynos_cpufreq_ceiling.h) (sanitizers)
