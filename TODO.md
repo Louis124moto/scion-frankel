@@ -25,13 +25,15 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [x] Host-tested CPU rasterizer and DC9x00 framebuffer-register decoder exist.
 - [ ] No bare-metal Pixel 10 boot has been observed; all Frankel results remain QEMU/host-only.
 - [ ] No physical framebuffer address, SMMU mapping, cache policy or panel frame presentation has been verified.
+- [x] Confirm the shim discovers the boot framebuffer and exposes it as GOP; xnuloader consumes GOP to populate XNU's video handoff.
+- [ ] Port the CPU-only `IOMobileFramebuffer`/`IOSurface` path into XNU 8796. Reference code exists in the `p10/frankel-ios27` XNU branch; it is not present in the 8796 source.
 - [ ] CPU rasterizer is not yet connected to XNU/CoreAnimation.
 - [ ] Writable APFS root integration does not pass: QEMU reaches `vfs_switch_root()`, enters the `/redwood` mount fixup and stalls in `vn_getpath_ext()`.
 
 ## Phase 1 — Complete the QEMU XNU/APFS boot path
 
-- [ ] Run the V2 VFS trace added in commit `ee62e1acac58eae99cb68b8c394687ca82287f98`; identify whether the stall is at the name-cache lock or vnode acquisition, before changing root-switch semantics.
-- [ ] Fix the specific VFS/APFS callback or mountpoint-path reconstruction that blocks the root pivot; avoid broad changes to XNU's root-switch logic.
+- [x] Add V2 VFS tracing for the name-cache lock, vnode acquisition and filesystem callbacks (commit `ee62e1a`). The trace is included in the current validation run.
+- [ ] Validate the targeted V3 change (commit `2edc44e`): skip path reconstruction only for the outgoing root mount, whose `/redwood` path was already assigned by `vfs_switch_root()`. Keep the V2 trace for any later mount that still blocks.
 - [ ] Pass the complete synthetic file-backed APFS test: mount writable, create/write, fsync, read back, unlink, and verify the image and extent boundaries.
 - [ ] Keep tests proving that writes outside the mapped APFS file extent are refused before reaching UFS.
 - [ ] Re-run the complete Frankel CI workflow and retain logs/artifacts for every failure.
@@ -44,6 +46,7 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - [ ] Connect the Darwin/CoreAnimation software-rendering path to that framebuffer; ensure the boot and UI path does not require PowerVR.
 - [ ] Establish a verified framebuffer from ABL/DPU metadata: address, format, stride, dimensions, ownership, CPU mapping, cache attributes and SMMU translation/bypass.
 - [ ] Determine the Pixel 10 command-mode panel's frame-start sequence from safe evidence; verify that a frame counter advances before relying on the kick.
+- [ ] Verify and enable the existing `lga_dpu` frame kicker on Frankel; it is currently opt-in via `lga_kick` and has not been tested on hardware.
 - [ ] Implement and test the minimal DPU frame-present path needed to show changed software-rendered frames.
 - [ ] Add a host/QEMU test for the display pipeline and keep its evidence separate from physical-device validation.
 
@@ -78,6 +81,6 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-1. Diagnose the APFS root-pivot stall using the new V2 trace. The previous run passed compilation, shim checks, the normal QEMU boot and read-only UFS tests; the writable APFS root test failed before the expected root-mounted and APFS write/read/unlink markers.
+1. Validate the V3 outgoing-root mount fix in CI. The previous run passed compilation, shim checks, the normal QEMU boot and read-only UFS tests; the writable APFS root test failed during the `/redwood` mount fixup.
 2. After Phase 1 passes, connect the already-tested software rasterizer to the real kernel/CoreAnimation display path.
 3. Only then complete the Android IPSW-to-image workflow.
