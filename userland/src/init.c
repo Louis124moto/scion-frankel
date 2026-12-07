@@ -303,8 +303,8 @@ system_root(const char *dev)
 	base = "/redwood";
 	system_root_writable = writable;
 	{
-		/* filevol_selftest=1: write, read and unlink a file through the mounted APFS image (QEMU only). */
-		const char *arg = writable ? boot_arg("filevol_selftest") : NULL;
+		/* filevol_qemu_test=1: write, read and unlink a file through the mounted APFS image (synthetic QEMU only). */
+		const char *arg = writable ? boot_arg("filevol_qemu_test") : NULL;
 		filevol_selftest = arg != NULL && strcmp(arg, "1") == 0;
 	}
 }
