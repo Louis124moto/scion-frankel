@@ -2141,6 +2141,9 @@ CONFIG_MODEM_AGAIN=y
 # CONFIG_LGA_DPU is not set
 
 # read by hakios.lga_dpu.c (kernel)
+# CONFIG_LGA_FB_DUMP is not set
+
+# read by hakios.lga_dpu.c (kernel)
 # CONFIG_LGA_KICK is not set
 
 # read by hakios.m2m_scaler.cpp (kernel)
