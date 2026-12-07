@@ -81,10 +81,11 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 
 ## Current active work
 
-- Active development branch: `main` (all subsequent project commits go directly to `main`).
-- The framebuffer/APFS integration was merged in commit `85d09add` from PR #1.
-- The previous dedicated workflow run was queued against an older commit; it does not validate the merged changes.
+- Active development branch: `main` only. The dedicated Frankel workflow now runs on pushes to `main` or manual dispatch; pull-request-triggered builds have been removed.
+- The PE_Video framebuffer recovery, QEMU CPU IOSurface self-test and APFS test-path integration were merged in `85d09add` (PR #1).
+- Historical CI evidence (before that merge): general XNU build `47857657745` passed. Dedicated Frankel run `47857657717` built XNU and booted QEMU; the bounded UFS filevol write/read/restore test passed and the APFS root mount/root switch succeeded. The APFS userland self-test evidence was missing, so the end-to-end writable APFS test failed its acceptance check. That run also reported no usable boot framebuffer and does not validate the merged PE_Video recovery.
+- No dedicated CI run has yet validated the merged framebuffer patch on the current `main` head. No physical Pixel test has been performed.
 
-1. Obtain a fresh dedicated Frankel workflow run at the latest head; fix compile or QEMU failures until the CPU IOSurface red/green readback and non-black screenshot pass.
-2. Validate the writable APFS QEMU test with the `filevol_qemu_test=1` gate, `-v`, and `/etc/rc` from the new root; verify write/read/unlink and bounded disk changes.
+1. Run the dedicated Frankel workflow from the current `main` head; fix any compile failures and verify PE_Video recovery, CPU IOSurface red/green pixel readback, and a non-black QEMU screenshot.
+2. Diagnose why the file-backed APFS test does not produce its userland acceptance evidence; make the test assert successful write/read/unlink on the APFS root and confirm disk changes remain inside the declared extent.
 3. Only after the native display path passes, implement the Android-local IPSW-to-image workflow.
