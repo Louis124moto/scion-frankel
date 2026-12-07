@@ -79,7 +79,10 @@ jobs:
         if: steps.theos-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p "$THEOS/toolchain/linux/iphone" "$THEOS/sdks"
-          mkdir -p /tmp/tc && curl -L --fail --retry 3 -s "$TOOLCHAIN_URL" | tar -xJ -C /tmp/tc
+          mkdir -p /tmp/tc
+          curl --connect-timeout 20 --max-time 600 -L --fail --retry 3 --retry-all-errors -o /tmp/iphone-toolchain.tar.xz "$TOOLCHAIN_URL"
+          ls -lh /tmp/iphone-toolchain.tar.xz
+          tar -xJ -f /tmp/iphone-toolchain.tar.xz -C /tmp/tc
           # the archive's layout has changed over time: take the directory whose bin/ has ld
           LD=$(find /tmp/tc -path '*/bin/ld' -type f -o -path '*/bin/ld' -type l | head -1)
           test -n "$LD" || { find /tmp/tc -maxdepth 4 | head -50; exit 1; }
@@ -87,7 +90,8 @@ jobs:
           ls "$THEOS/toolchain/linux/iphone/bin" | head -60
           git init -q sdks && git -C sdks remote add origin "$SDKS_REPO"
           git -C sdks sparse-checkout set iPhoneOS16.5.sdk
-          git -C sdks fetch -q --depth 1 --filter=blob:none origin HEAD && git -C sdks checkout -q FETCH_HEAD
+          timeout 180s git -C sdks fetch --progress --depth 1 --filter=blob:none origin HEAD || { echo "iPhoneOS16.5 SDK fetch failed or exceeded 180s"; exit 1; }
+          git -C sdks checkout -q FETCH_HEAD
           mv sdks/iPhoneOS16.5.sdk "$THEOS/sdks/"
           rm -rf sdks
           ls "$THEOS/sdks"
