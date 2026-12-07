@@ -359,6 +359,7 @@ keystore_real	k
 ksample	k
 ksample_us	k
 lga_dpu	k
+lga_fb_dump	k
 lga_kick	k
 loader_platform	l
 loader_return_after	kl
