@@ -222,18 +222,20 @@ jobs:
         run: |
           # Keep PID 1 alive beyond the loader's 60-second return deadline. If hello exits early,
           # XNU panics by design; the test must not mistake that panic for a successful sustained boot.
-          ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=90 > frankel-qemu.log 2>&1 || true
+          SHIM_ARGS="scion.fb=0x100000000,1080,2424,4320" ROOT_IMG=userland/hello QEMU_SMP=8 socs/lga/shim/qemu-test.sh 60 cpus=8 bootcpu=2 hello_wait=90 lga_kick=0 > frankel-qemu.log 2>&1 || true
           cat frankel-qemu.log
           grep -q 'CurrentEL=1' frankel-qemu.log
           grep -q 'Hello from user space on Darwin!' frankel-qemu.log
           grep -q 'I am process 1, uid 0' frankel-qemu.log
+          grep -q 'SWEET FB: AppleCLCD 1080x2424 stride 4320' frankel-qemu.log
+          grep -q 'SWEET SURF: .* registered' frankel-qemu.log
           grep -q 'kernel returned: log at' frankel-qemu.log
           if grep -q 'Panicked task' frankel-qemu.log; then
             echo "QEMU guest panicked before the loader's scheduled return" >&2
             exit 1
           fi
           echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
-          echo "Built the Frankel device defconfig on XNU 8796.121.2 using the ios-16.5 profile's supported BCM2837 machine config; QEMU kept the minimal RAM PID 1 process alive until the loader's scheduled return. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+          echo "Synthetic GOP framebuffer registered with CPU-only AppleCLCD and IOSurfaceRoot services in QEMU; DPU MMIO kicker explicitly disabled in QEMU. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
         run: |
