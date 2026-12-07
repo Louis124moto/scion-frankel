@@ -84,8 +84,9 @@ Run XNU natively on the Google Pixel 10 (frankel, Tensor G5), with a working dis
 - Active development branch: `main` only. The dedicated Frankel workflow now runs on pushes to `main` or manual dispatch; pull-request-triggered builds have been removed.
 - The PE_Video framebuffer recovery, QEMU CPU IOSurface self-test and APFS test-path integration were merged in `85d09add` (PR #1).
 - Historical CI evidence (before that merge): general XNU build `47857657745` passed. Dedicated Frankel run `47857657717` built XNU and booted QEMU; the bounded UFS filevol write/read/restore test passed and the APFS root mount/root switch succeeded. The APFS userland self-test evidence was missing, so the end-to-end writable APFS test failed its acceptance check. That run also reported no usable boot framebuffer and does not validate the merged PE_Video recovery.
-- No dedicated CI run has yet validated the merged framebuffer patch on the current `main` head. No physical Pixel test has been performed.
+- Added an explicit `FILEVOL-APFS-TEST: PASS/FAIL` result after the APFS-root file operations in `userland/src/init.c`; this corrects a missing acceptance marker in the previous test implementation. This change still needs a fresh QEMU run.
+- No dedicated CI run has yet validated the merged framebuffer patch or this APFS marker on the current `main` head. No physical Pixel test has been performed.
 
 1. Run the dedicated Frankel workflow from the current `main` head; fix any compile failures and verify PE_Video recovery, CPU IOSurface red/green pixel readback, and a non-black QEMU screenshot.
-2. Diagnose why the file-backed APFS test does not produce its userland acceptance evidence; make the test assert successful write/read/unlink on the APFS root and confirm disk changes remain inside the declared extent.
+2. Run the updated file-backed APFS test and confirm the explicit PASS marker, the zero-failure check summary, write/read/unlink behavior, and disk changes confined to the declared extent. If the marker is still absent, trace PID 1 startup and console output.
 3. Only after the native display path passes, implement the Android-local IPSW-to-image workflow.
