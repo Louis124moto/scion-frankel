@@ -220,6 +220,7 @@ jobs:
 
       - name: QEMU boot through the first user process
         run: |
+          python3 -m py_compile qemu/run-frankel-display-smoke.py qemu/fbshot.py
           # Keep PID 1 alive while the monitor captures the software-rendered text console.
           # The screenshot check rejects an all-black framebuffer; it is not a physical-panel test.
           mkdir -p out-frankel
@@ -241,7 +242,7 @@ jobs:
             exit 1
           fi
           echo "## Pixel 10 Frankel — iOS 16.5 / QEMU only" >> "$GITHUB_STEP_SUMMARY"
-          echo "Synthetic GOP PE_Video handoff mapped; MiniIOMobileFramebuffer CPU compositor active; non-black QEMU framebuffer screenshot captured. DPU MMIO remains disabled. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
+          echo "Synthetic GOP PE_Video handoff mapped; MiniIOMobileFramebuffer CPU compositor active; non-black QEMU framebuffer screenshot captured at out-frankel/frankel-qemu-screen.png. DPU MMIO remains disabled. This is not a SpringBoard or physical-phone test." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Smoke-test Android boot image v4 and AVB footer (placeholder identity; never for device use)
         run: |
@@ -342,7 +343,7 @@ jobs:
         if: always()
         run: |
           mkdir -p out-frankel
-          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh qemu/filevol-write-test.py userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
+          for f in xnuloader/loader.efi xnuloader/mkpayload.py socs/lga/shim/shim.bin qemu/run-lga-ufs-smoke.sh qemu/filevol-write-test.py qemu/run-frankel-display-smoke.py qemu/fbshot.py userland/hello frankel-build.log frankel-qemu.log frankel-ufs-build.log frankel-ufs-qemu.log frankel-filevol-qemu.log; do
             if [ -f "$f" ]; then cp "$f" out-frankel/; fi
           done
           if [ -f out-frankel/hakios-kernel-ufs ]; then
