@@ -1,31 +1,37 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-07 (20:43 UTC)
+## Current status — 2026-12-07 (20:55 UTC)
 
-### Verified state
+### Verified CI and repository state
 
-- **Branch:** `main` only. Current pushed HEAD: `08d6291f07b0d8c2ed44c70d169748ff56ce1cf7`.
-- **General check #333** (`47913785756`): passed. This includes Python/shell checks, device/SoC validation, generated docs, the IPSW metadata inspector's synthetic ZIP64/profile tests, and APFS tooling self-tests.
-- **Frankel XNU/QEMU #201** (`47913785770`): still running. Toolchain, XNU patch application/dependencies, userland syntax, pinned Pixel 10 repos, storage policy audit, Tensor G5 shim audit/FDT/ARM64 build, Frankel kernel, loader, RAM userland, first-process QEMU boot and read-only UFS QEMU smoke have passed. It is currently running the read-only UFS QEMU path; the new APFS file-volume integration test is the next major stage and has not run yet.
-- **Generic XNU build #146** (`47910380663`): completed successfully through the independent kernel build matrix, including the Galaxy S9 kernel. This is reference build coverage, not Pixel 10 hardware validation.
-- **APFS-root status:** still not validated. Earlier run #198 passed the bounded UFS block write/read-back and root pivot, but did not produce the APFS userland write/read/unlink marker. Run #201 now includes APFS-resident progress markers and preserves the synthetic UFS image and diagnostics for the next investigation.
-- **Display/software rendering:** portable CPU rasterizer and compositor test code exists, and the Frankel QEMU display smoke test exercises the native CPU IOSurface compositor with a synthetic GOP framebuffer. This does not establish physical Pixel framebuffer mapping, DPU programming, panel sequencing, or a usable on-device desktop.
-- **Android builder:** no Android app/APK exists yet. The host-side IPSW metadata inspector is implemented and its synthetic tests passed in check #333. The on-device SAF picker, extraction/decompression, APFS image generation and export are still unimplemented.
-- **Hardware boundary:** no physical Pixel 10 boot, physical panel output, or physical storage write has been validated. QEMU results are not phone evidence.
+- Branch: main only. Pushed HEAD at the start of this work: 08d6291f07b0d8c2ed44c70d169748ff56ce1cf7.
+- General check #333 (47913785756): passed, including generated documentation, device/SoC validation, IPSW metadata inspector synthetic ZIP64/profile tests, and APFS tooling self-tests.
+- Generic XNU build #146 (47910380663): completed successfully through the reference kernel matrix, including the Galaxy S9 kernel. This is not Pixel 10 hardware validation.
+- Frankel XNU/QEMU #201 (47913785770): completed. The Tensor G5 shim, Frankel kernel, loader, RAM-root PID 1, Android boot-image packaging smoke test, and read-only UFS QEMU path passed. The file-backed APFS test failed as described below.
+- Hardware boundary: no physical Pixel 10 boot, physical panel output, or physical storage write has been validated. QEMU results are not phone evidence.
 
-### Concurrent work while QEMU runs
+### File-backed APFS: exact failure from run #201
 
-- Audit the portable software framebuffer rasterizer and expand its host tests independently of the APFS QEMU run.
-- A concrete issue was found in `hsr_blit`: a wholly transparent source currently reports success and marks the destination rectangle damaged even though it writes no pixels. A fix and regression test are prepared in an unpushed commit; they must be pushed to `main` and run through CI after the active QEMU workflow finishes, to avoid cancelling it.
+- UFS step 5 / GPT discovery and bounded UFS write/read-back/restore plus unmapped-LBA refusal passed.
+- APFS mounted read-write and vfs_switch_root completed with error 0.
+- The userland trace reached APFS_TEST:BEGIN, then APFS_TEST:CREATE_OPEN_FAIL; read-back consequently failed. The remaining filesystem checks completed and reported 12 checks, 1 failed.
+- The APFS test and progress file were incorrectly aimed at /share. After pivot, the old RAM root is at /redwood, and the trace shows the share directory at /redwood/share; this does not establish that /share exists on the new APFS root. The test is being redirected to an existing /etc directory on the new root, with the original open errno logged.
+- The QEMU diagnostic script previously searched for progress strings only in the disk image, missing the console trace. It now searches both the image and QEMU log. The host diff found zero changed bytes in run #201, so no APFS write/read/unlink success is claimed.
+
+### Independent work prepared while QEMU ran
+
+- Software rasterizer: fixed the fully transparent blit case so it reports no change and no damage; damage bounds now cover only pixels actually written. Regression tests cover transparent no-op and transparent-edge damage. This patch is prepared for main; sanitizer CI has not yet run.
+- Android IPSW app: a native Kotlin app milestone is prepared in android-builder/: SAF picker, private streaming import, resume for the same document URI/size, free-space reserve, SHA-256, strict ZIP64/profile preflight, synthetic JVM tests, and a dedicated debug-APK workflow. It has not yet been built by CI or installed on the Pixel 10. It does not yet extract/decompress IPSW payloads or generate APFS images.
 
 ### Next actions
 
-1. Let Frankel run #201 finish its first-process QEMU and later UFS/APFS stages; inspect its logs, preserved disk image and progress-marker report.
-2. Once #201 finishes, push the prepared rasterizer fix to `main`, run its sanitizer-backed host test in CI, and continue auditing/implementing the production display path separately from QEMU diagnostics.
-3. Keep working on the Android builder in parallel: design and implement the native SAF input/workspace and profile-validation layer; do not claim a usable APK until built and tested on the Pixel 10.
-4. Diagnose the APFS-root test from the last persisted progress marker and kernel log. Do not mark write/read/unlink complete without the marker, final zero-failure summary and changed-byte confinement proof.
-5. Keep all firmware and extracted Apple payloads local; never commit them or upload them to CI.
+1. Push the prepared work to main now that QEMU run #201 has completed; let general CI and the dedicated Android build run.
+2. Inspect and fix the next Frankel APFS QEMU result. Require the exact PASS marker, zero failed checks, and changed-byte confinement to the mapped APFS file extent.
+3. If the Android workflow fails, fix the actual Gradle/Kotlin issue and rerun it. Then continue with bounded IPSW extraction and LZBITMAP decompression.
+4. Continue the production display path audit independently; do not treat QEMU's CPU compositor test as physical panel/DPU validation.
+5. Keep all Apple firmware and extracted Apple payloads local. Never commit them or upload them to CI.
+
 
 ---
 
