@@ -3,6 +3,24 @@
 
 ## Current status — 2026-12-07
 
+## Android IPSW Builder — implementation scope
+
+- **Target confirmed:** a native Android application running locally on the Pixel 10. The user supplies an IPSW through Android's document picker; the app validates it and eventually exports the generated APFS images. No firmware is downloaded or uploaded.
+- **Important compatibility limit:** the existing sysimage/unpack.sh recipe supports only iOS 16.5 build 20F66, product types iPhone10,3 / iPhone10,6, and the d22ap device tree. The first builder release must reject other IPSWs rather than pretend to support arbitrary versions.
+- **Outputs:** the current userland/build.sh creates two different APFS images, system.apfs and root.apfs. These are separate from the XNU kernel, loader and Android boot.img; a complete boot package needs those artifacts too.
+- **Existing reusable pipeline:** sysimage/ipsw-member.py, sysimage/unpack.sh, sysimage/select-system.py, sysimage/mkvarskel.py, tools/apfs/mkapfs.py, and userland/build.sh. The current extraction recipe assumes Linux 7z, cc and a host-side unzbm; it cannot simply be run unchanged inside Android.
+- [x] Audit the current IPSW-to-APFS pipeline and document its actual supported build and output artifacts.
+- [x] Add metadata-only IPSW profile inspection with ZIP64/member/build/device checks and synthetic host tests (sysimage/ipsw-inspect.py, sysimage/ipsw-inspect-test.py).
+- [ ] Add the Android app project, native file picker, compatibility report and resumable workspace.
+- [ ] Port/package bounded IPSW extraction, 7z and LZBITMAP decompression for Android arm64.
+- [ ] Reuse the existing APFS writer and selection rules on Android; build both system.apfs and root.apfs.
+- [ ] Verify outputs with independent APFS readers, SHA-256 manifests and synthetic fixtures.
+- [ ] Build and install the APK on the Pixel 10; test a user-provided supported IPSW without uploading it.
+- **Non-goals:** no generic IPSW support until a profile and tests exist; no Apple firmware in GitHub or CI artifacts; no partition flashing or changes to Android boot slots.
+
+---
+
+
 - **Active branch: `main` only.** The Frankel software-display integration is on main (source integration commit `85d09add`): guarded PE_Video handoff recovery, the native CPU MiniIOSurface compositor self-test, and a QEMU framebuffer screenshot check. No GPU acceleration or physical panel support is claimed.
 - **Latest main commit:** `4ec457b` regenerates `docs/boot-args.md`, `configs/boot-args.lst`, and `configs/symbols.tsv` after the userland test argument changed from `filevol_selftest` to `filevol_qemu_test`. The old argument is no longer read; the generated catalogue now removes it.
 - **Frankel validation:** workflow run `47905106989` (#195), on commit `4ec457b` (the same display/APFS source plus the regenerated catalogue), is in progress at host-package setup. Runs #192–#194 were cancelled by later pushes to `main`; the last completed Frankel run predates these changes and is not evidence that the new tests pass.

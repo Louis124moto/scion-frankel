@@ -155,6 +155,8 @@ jobs:
       - name: The commits of the fork of XNU that the profiles pin can be fetched
         run: |
           for p in ios-16.5 ios-26 ios-27; do python3 tools/xnu-tree.py path "$p"; done
+      - name: IPSW profile inspector - synthetic ZIP64 and metadata tests
+        run: python3 sysimage/ipsw-inspect-test.py
       - name: APFS tools self-test
         run: |
           [ -x tools/apfs/run-tests.sh ] && tools/apfs/run-tests.sh || echo "no self-test on this runner"
