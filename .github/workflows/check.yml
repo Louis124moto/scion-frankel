@@ -90,6 +90,12 @@ jobs:
           python3 tools/var-store-read-test.py
       - name: The boot-argument catalogue is read from the source, and is current
         run: |
+          python3 tools/boot-args.py --markdown > /tmp/boot-args.md
+          python3 tools/boot-args.py --lst > /tmp/boot-args.lst
+          python3 tools/boot-args.py --symbols > /tmp/symbols.tsv
+          diff -u docs/boot-args.md /tmp/boot-args.md || true
+          diff -u configs/boot-args.lst /tmp/boot-args.lst || true
+          diff -u configs/symbols.tsv /tmp/symbols.tsv || true
           python3 tools/boot-args-test.py
           python3 tools/boot-args.py --check
       - name: User space reads the kernel's boot line whole (the S9's is longer than 1 KB) and each argument exactly (sanitizers)
