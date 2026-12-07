@@ -6,7 +6,7 @@ name: xnu-frankel-linux
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feature/frankel-software-display]
     paths:
       - '.github/workflows/xnu-frankel-linux.yml'
       - 'configs/**'
