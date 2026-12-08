@@ -12,11 +12,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: The SoC, device and UEFI repositories devices/manifest.conf names
-        # every one of them is public: a plain sync gets them all. The secret HAKIOS_SYNC_TOKEN, when there is one, is used
-        # for it (GitHub's rate limits); a private repository named later would need it
-        env:
-          TOKEN: ${{ secrets.HAKIOS_SYNC_TOKEN }}
         run: |
+          exec > >(tee check-step-101.log) 2>&1
+          |
           exec > >(tee check-sync.log) 2>&1
           if [ -n "$TOKEN" ]; then
             git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
@@ -24,22 +22,31 @@ jobs:
           python3 tools/hakios-device.py sync
       - name: Python compiles
         run: |
+          exec > >(tee check-step-102.log) 2>&1
+          |
           exec > >(tee check-pycompile.log) 2>&1
           git ls-files '*.py' | xargs -r python3 -m py_compile
       - name: Shell scripts parse
         run: |
+          exec > >(tee check-step-103.log) 2>&1
+          |
           exec > >(tee check-shellparse.log) 2>&1
           git ls-files '*.sh' xl | xargs -r -n1 bash -n
       - name: "Scripts that start with #! are executable in git (a Windows commit with a pathspec records 644)"
-          exec > >(tee check-step-01.log) 2>&1
         run: |
+          exec > >(tee check-step-104.log) 2>&1
+          |
           bad=$(git ls-files -s | awk '$1=="100644"{print $4}' | while read -r f; do
             case "$f" in *.sh|*.py|xl) head -c2 "$f" | grep -q '^#!' && echo "$f";; esac; done)
           if [ -n "$bad" ]; then echo "not executable in git (git update-index --chmod=+x):"; echo "$bad"; exit 1; fi
       - name: Makefile help
-        run: make help
+        run: |
+          exec > >(tee check-step-105.log) 2>&1
+          make help
       - name: Pixel 10 Tensor G5 shim - audit, FDT tests and ARM64 build
         run: |
+          exec > >(tee check-step-106.log) 2>&1
+          |
           exec > >(tee check-makefile.log) 2>&1
           sudo apt-get update
           sudo apt-get install -y clang lld llvm device-tree-compiler
@@ -47,11 +54,17 @@ jobs:
           make -C socs/lga/shim test
           make -C socs/lga/shim
       - name: Pixel 10 storage audit rejects unsafe configs, boot arguments and driver changes
-        run: python3 tools/frankel-audit-test.py
+        run: |
+          exec > >(tee check-step-107.log) 2>&1
+          python3 tools/frankel-audit-test.py
       - name: File-volume FIEMAP extent exporter rejects unsafe mappings
-        run: python3 tools/filevol-extents-test.py
+        run: |
+          exec > >(tee check-step-108.log) 2>&1
+          python3 tools/filevol-extents-test.py
       - name: Provenance - every binary explained, no proprietary binaries or partition-wide flash paths
         run: |
+          exec > >(tee check-step-109.log) 2>&1
+          |
           exec > >(tee check-storage-audit.log) 2>&1
           # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and no
           # partition-level flash or erase path. The opt-in filevol write is confined to one mapped file.
@@ -60,47 +73,83 @@ jobs:
           # a negated pipeline, so the first of them could never fail, and a committed screenshot passed.)
           python3 tools/provenance-check.py
       - name: "The provenance check itself: what it lets through and what it stops"
-        run: python3 tools/provenance-test.py
+        run: |
+          exec > >(tee check-step-110.log) 2>&1
+          python3 tools/provenance-test.py
       - name: A run sends only the soc_* values that differ from the kernel's defaults
-        run: bash tools/soc-only-changes-test.sh
+        run: |
+          exec > >(tee check-step-111.log) 2>&1
+          bash tools/soc-only-changes-test.sh
       - name: Diagnose generated common defconfig drift
         run: |
+          exec > >(tee check-step-112.log) 2>&1
+          |
           exec > >(tee check-socargs.log) 2>&1
           python3 tools/hakios-config.py listing common -o /tmp/common_defconfig
           diff -u configs/common_defconfig /tmp/common_defconfig || true
       - name: Configurations - defconfigs, fragments, the arguments made from them
-        run: python3 tools/hakios-config-test.py
+        run: |
+          exec > >(tee check-step-113.log) 2>&1
+          python3 tools/hakios-config-test.py
       - name: The EFI system partition tree is laid out as the loader looks for it
-        run: python3 tools/mkesp-test.py
+        run: |
+          exec > >(tee check-step-114.log) 2>&1
+          python3 tools/mkesp-test.py
       - name: The kernel's version string is made as it should be
-        run: python3 tools/kernel-version-test.py
+        run: |
+          exec > >(tee check-step-115.log) 2>&1
+          python3 tools/kernel-version-test.py
       - name: The iOS firehose library for the ios-27 kernel is the macOS one with three fields of its LC_BUILD_VERSION changed, and nothing else
-        run: python3 tools/ios27/firehose-ios-test.py
+        run: |
+          exec > >(tee check-step-116.log) 2>&1
+          python3 tools/ios27/firehose-ios-test.py
       - name: The S9 boot image's sweetinject= is the kernel's built-in three and exactly the libraries the root build recorded, or refused
-        run: python3 tools/ios27/s9/cmdline-inject-test.py
+        run: |
+          exec > >(tee check-step-117.log) 2>&1
+          python3 tools/ios27/s9/cmdline-inject-test.py
       - name: "iOS builds: the manifests of tools/ios27/builds, and the tools refusing an unknown build or a mixture of builds"
-        run: python3 tools/ios27/builds/builds-test.py
+        run: |
+          exec > >(tee check-step-118.log) 2>&1
+          python3 tools/ios27/builds/builds-test.py
       - name: sbca's QuartzCore tables per iOS build (tables, headers, checker)
-        run: python3 tools/ios27/ca-gpu/sbca_table_test.py
+        run: |
+          exec > >(tee check-step-119.log) 2>&1
+          python3 tools/ios27/ca-gpu/sbca_table_test.py
       - name: corecrypto's FIPS seal is recomputed only where it was true, and restored exactly (fips-seal.py, made-up Mach-O files)
-        run: python3 tools/ios27/a64e/fips-seal-test.py
+        run: |
+          exec > >(tee check-step-120.log) 2>&1
+          python3 tools/ios27/a64e/fips-seal-test.py
       - name: shared-cache header facts for the AOT rewrite
-        run: python3 tools/ios27/fullroot/pipeline/cache/aot/dsc_header_test.py
+        run: |
+          exec > >(tee check-step-121.log) 2>&1
+          python3 tools/ios27/fullroot/pipeline/cache/aot/dsc_header_test.py
       - name: The S9's firmware in the iOS 27 root build is complete and checked or the build stops, and the root says what it has (made-up files)
-        run: bash tools/ios27/fullroot/firmware-test.sh
+        run: |
+          exec > >(tee check-step-122.log) 2>&1
+          bash tools/ios27/fullroot/firmware-test.sh
       - name: One iOS 27 root build at a time per work directory and per image (the lock, in a scratch directory)
-        run: bash tools/ios27/fullroot/build-lock-test.sh
+        run: |
+          exec > >(tee check-step-123.log) 2>&1
+          bash tools/ios27/fullroot/build-lock-test.sh
       - name: "Metal frontend: a synchronous pipeline call always compiles and returns its result (no timeout refusal), completion handlers run on at most 3 workers, each once (host test of CompileQueue.h)"
-        run: sh tools/ios27/metal2/tests/run.sh
+        run: |
+          exec > >(tee check-step-124.log) 2>&1
+          sh tools/ios27/metal2/tests/run.sh
       - name: The backup tool only reads, copies exactly, and proves every copy
-        run: python3 tools/backup-partitions-test.py
+        run: |
+          exec > >(tee check-step-125.log) 2>&1
+          python3 tools/backup-partitions-test.py
       - name: Saved var archives use the newest intact slot
         run: |
+          exec > >(tee check-step-126.log) 2>&1
+          |
           exec > >(tee check-configs.log) 2>&1
           python3 tools/var-store-read.py selftest
           python3 tools/var-store-read-test.py
       - name: The boot-argument catalogue is read from the source, and is current
         run: |
+          exec > >(tee check-step-127.log) 2>&1
+          |
           exec > >(tee check-bootargs.log) 2>&1
           python3 tools/boot-args.py --markdown > /tmp/boot-args.md
           python3 tools/boot-args.py --lst > /tmp/boot-args.lst
@@ -111,36 +160,47 @@ jobs:
           python3 tools/boot-args-test.py
           python3 tools/boot-args.py --check
       - name: User space reads the kernel's boot line whole (the S9's is longer than 1 KB) and each argument exactly (sanitizers)
-        run: sh tools/bootline-test.sh
-      - name: The drivers are kept by subsystem, every one is in drivers/map, and drivers/*/conf builds each exactly once
-        run: python3 tools/drivers-check.py
-      - name: The architecture's rules - no new file over 800 lines in drivers/ or socs/, allowances only shrink, codecs include no kernel header and have a host test
-        run: python3 tools/arch-check.py --report
-      - name: The device and SoC repositories hold together, and a device's own drivers reach the kernel
-          exec > >(tee check-step-02.log) 2>&1
         run: |
+          exec > >(tee check-step-128.log) 2>&1
+          sh tools/bootline-test.sh
+      - name: The drivers are kept by subsystem, every one is in drivers/map, and drivers/*/conf builds each exactly once
+        run: |
+          exec > >(tee check-step-129.log) 2>&1
+          python3 tools/drivers-check.py
+      - name: The architecture's rules - no new file over 800 lines in drivers/ or socs/, allowances only shrink, codecs include no kernel header and have a host test
+        run: |
+          exec > >(tee check-step-130.log) 2>&1
+          python3 tools/arch-check.py --report
+      - name: The device and SoC repositories hold together, and a device's own drivers reach the kernel
+        run: |
+          exec > >(tee check-step-131.log) 2>&1
+          |
           python3 tools/hakios-device.py check
           python3 tools/hakios-device-test.py
       - name: Each SoC's table, fragment and matrix row agree; a block without its numbers is off
-        run: python3 tools/soc-check.py
-      - name: The web clips (manifest, icons, plists, the room they take in etc/var.skel) are made the same way every time
-        run: python3 tools/webclips-test.py
-      - name: The documentation pages made from the source are current
-          exec > >(tee check-step-03.log) 2>&1
         run: |
+          exec > >(tee check-step-132.log) 2>&1
+          python3 tools/soc-check.py
+      - name: The web clips (manifest, icons, plists, the room they take in etc/var.skel) are made the same way every time
+        run: |
+          exec > >(tee check-step-133.log) 2>&1
+          python3 tools/webclips-test.py
+      - name: The documentation pages made from the source are current
+        run: |
+          exec > >(tee check-step-134.log) 2>&1
+          |
           [ ! -d devices/redwood ] || python3 tools/docs-gen.py --check
           python3 tools/docs-check.py
       - name: Capture generated documentation for diagnosis
-          exec > >(tee check-step-04.log) 2>&1
-        if: failure()
         run: |
+          exec > >(tee check-step-135.log) 2>&1
+          |
           python3 tools/docs-gen.py
           mkdir -p /tmp/docs-gen-diagnostic
           cp docs/reference/drivers.md /tmp/docs-gen-diagnostic/drivers.md
           git diff -- docs/reference/drivers.md > /tmp/docs-gen-diagnostic/drivers.patch
           cp docs/devices/index.md /tmp/docs-gen-diagnostic/devices-index.md
           git diff -- docs/devices/index.md > /tmp/docs-gen-diagnostic/devices-index.patch
-      - name: Upload generated documentation diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -148,60 +208,107 @@ jobs:
           path: /tmp/docs-gen-diagnostic/
           if-no-files-found: error
       - name: The Metal plug-in's reading of a .metallib refuses every file cut short or bent (sanitizers)
-        run: sh tools/metallib-test.sh
-      - name: The Galaxy S9 panel's gamma, worked out from made-up MTPs, holds together (sanitizers)
-        run: sh tools/s6e3ha8-gamma-test.sh
-      - name: The Exynos video decoder's checks on a stream's crop and buffer sizes and on a zero-copy surface's planes hold at every edge (sanitizers)
-        run: sh tools/mfc-check-test.sh
-      - name: The Galaxy S9's Bluetooth H4 framing, HCI events, .hcd reading and UART divisor hold together (sanitizers)
-        run: sh tools/bcm-hci-test.sh
-      - name: The Galaxy S9's Bluetooth driver's own parsers (scan events, bt_trace) hold against hostile bytes (sanitizers)
-        run: sh tools/bcm-bt-parsers-test.sh
-      - name: The vendor-command table of the Galaxy S9's Bluetooth (bt_vsc) answers whole replies and touches nothing else (sanitizers)
-        run: sh tools/bt-vsc-test.sh
-      - name: The Galaxy S9's sensor hub's SPI frames, packets, CRC-8, RPCs, firmware records and SSP hold together (sanitizers)
-        run: sh tools/bcm-shub-test.sh
-      - name: The Galaxy S9's camera switch (front and rear in one boot) keeps its rules over hostile timings (sanitizers)
-        run: sh tools/exynos-camera-switch-test.sh
-      - name: The M2M scaler iOS 27's IOSurfaceAccelerator opens (hakios.m2m_core.h) matches its reference pictures, turns and flips exactly, converts ranges and depths, and refuses past its published limits (sanitizers)
-        run: sh tools/m2m-scaler-test.sh
-      - name: The Galaxy S9's modem driver against what the CP and RADIO give it - frames, file requests, NV writes, packets, the table of contents - whole, bent and mutated (sanitizers)
-        run: sh tools/modem/shannon-test.sh
-      - name: The Galaxy S9 Mali's GPU addresses for panfrost's buffers (hakios.mali_va.h) hold together (sanitizers)
-        run: sh tools/mali-va-test.sh
-      - name: The framebuffer's sweetfb_nowait present state machine (hakios.sweetfb_present.h) shows only finished frames, releases each swap once and never strands one, over random schedules (sanitizers)
-        run: sh tools/sweetfb-present-test.sh
-      - name: The framebuffer's frame-info answers (hakios.sweetfb_frameinfo.h) read back and decode as iOS 27's IOMobileFramebuffer reads them, for every boot-argument value, mask and known value (sanitizers)
-        run: sh tools/sweetfb-frameinfo-test.sh
-      - name: The Pixel 10 CPU software rasterizer validates pixel formats, clipping, alpha, blits, damage and hostile bounds (sanitizers)
-        run: sh tools/sweetfb-raster-test.sh
-      - name: The Pixel 10 DC9x00 active framebuffer register decoder validates address, stride, geometry, format and layout (sanitizers)
-        run: sh tools/lga-fb-regs-test.sh
-      - name: The Galaxy S9 secure-OS probe's DER reader (hakios.exynos_tee_der.h) keeps inside what the keymaster TA sends, mutated or cut short (sanitizers)
-        run: sh tools/exynos-tee-der-test.sh
-      - name: The rule that holds the Galaxy S9's M3s at 1794 MHz unless the over-current guard's stage two allows more (hakios.exynos_cpufreq_ceiling.h) (sanitizers)
-        run: sh tools/exynos-cpufreq-ceiling-test.sh
-      - name: The Galaxy S9's charging rules, its charger guard and the fast-charge path's conditions (hakios.max77705_charge.h) (sanitizers)
-        run: sh tools/max77705-charge-test.sh
-      - name: The USB gadget's CDC-ACM descriptors and control requests (hakios.usb_acm.h) hold together (sanitizers)
-        run: sh tools/usb-acm-test.sh
-      - name: The UFS driver's commands and the whitelist every one passes before it reaches the flash (hakios.ufshc_upiu.h) hold against mutated commands (sanitizers)
-        run: sh tools/ufshc-upiu-test.sh
-      - name: The warm restart's re-entry record, the payload's SHA-256 and the kernel slot's sizes (xnuloader/sboot/warm_record.c, tools/warm_slot.c, a packed BOOT) (sanitizers)
-        run: sh tools/warm-restart-test.sh
-      - name: The commits of the fork of XNU that the profiles pin can be fetched
-          exec > >(tee check-step-05.log) 2>&1
         run: |
+          exec > >(tee check-step-136.log) 2>&1
+          sh tools/metallib-test.sh
+      - name: The Galaxy S9 panel's gamma, worked out from made-up MTPs, holds together (sanitizers)
+        run: |
+          exec > >(tee check-step-137.log) 2>&1
+          sh tools/s6e3ha8-gamma-test.sh
+      - name: The Exynos video decoder's checks on a stream's crop and buffer sizes and on a zero-copy surface's planes hold at every edge (sanitizers)
+        run: |
+          exec > >(tee check-step-138.log) 2>&1
+          sh tools/mfc-check-test.sh
+      - name: The Galaxy S9's Bluetooth H4 framing, HCI events, .hcd reading and UART divisor hold together (sanitizers)
+        run: |
+          exec > >(tee check-step-139.log) 2>&1
+          sh tools/bcm-hci-test.sh
+      - name: The Galaxy S9's Bluetooth driver's own parsers (scan events, bt_trace) hold against hostile bytes (sanitizers)
+        run: |
+          exec > >(tee check-step-140.log) 2>&1
+          sh tools/bcm-bt-parsers-test.sh
+      - name: The vendor-command table of the Galaxy S9's Bluetooth (bt_vsc) answers whole replies and touches nothing else (sanitizers)
+        run: |
+          exec > >(tee check-step-141.log) 2>&1
+          sh tools/bt-vsc-test.sh
+      - name: The Galaxy S9's sensor hub's SPI frames, packets, CRC-8, RPCs, firmware records and SSP hold together (sanitizers)
+        run: |
+          exec > >(tee check-step-142.log) 2>&1
+          sh tools/bcm-shub-test.sh
+      - name: The Galaxy S9's camera switch (front and rear in one boot) keeps its rules over hostile timings (sanitizers)
+        run: |
+          exec > >(tee check-step-143.log) 2>&1
+          sh tools/exynos-camera-switch-test.sh
+      - name: The M2M scaler iOS 27's IOSurfaceAccelerator opens (hakios.m2m_core.h) matches its reference pictures, turns and flips exactly, converts ranges and depths, and refuses past its published limits (sanitizers)
+        run: |
+          exec > >(tee check-step-144.log) 2>&1
+          sh tools/m2m-scaler-test.sh
+      - name: The Galaxy S9's modem driver against what the CP and RADIO give it - frames, file requests, NV writes, packets, the table of contents - whole, bent and mutated (sanitizers)
+        run: |
+          exec > >(tee check-step-145.log) 2>&1
+          sh tools/modem/shannon-test.sh
+      - name: The Galaxy S9 Mali's GPU addresses for panfrost's buffers (hakios.mali_va.h) hold together (sanitizers)
+        run: |
+          exec > >(tee check-step-146.log) 2>&1
+          sh tools/mali-va-test.sh
+      - name: The framebuffer's sweetfb_nowait present state machine (hakios.sweetfb_present.h) shows only finished frames, releases each swap once and never strands one, over random schedules (sanitizers)
+        run: |
+          exec > >(tee check-step-147.log) 2>&1
+          sh tools/sweetfb-present-test.sh
+      - name: The framebuffer's frame-info answers (hakios.sweetfb_frameinfo.h) read back and decode as iOS 27's IOMobileFramebuffer reads them, for every boot-argument value, mask and known value (sanitizers)
+        run: |
+          exec > >(tee check-step-148.log) 2>&1
+          sh tools/sweetfb-frameinfo-test.sh
+      - name: The Pixel 10 CPU software rasterizer validates pixel formats, clipping, alpha, blits, damage and hostile bounds (sanitizers)
+        run: |
+          exec > >(tee check-step-149.log) 2>&1
+          sh tools/sweetfb-raster-test.sh
+      - name: The Pixel 10 DC9x00 active framebuffer register decoder validates address, stride, geometry, format and layout (sanitizers)
+        run: |
+          exec > >(tee check-step-150.log) 2>&1
+          sh tools/lga-fb-regs-test.sh
+      - name: The Galaxy S9 secure-OS probe's DER reader (hakios.exynos_tee_der.h) keeps inside what the keymaster TA sends, mutated or cut short (sanitizers)
+        run: |
+          exec > >(tee check-step-151.log) 2>&1
+          sh tools/exynos-tee-der-test.sh
+      - name: The rule that holds the Galaxy S9's M3s at 1794 MHz unless the over-current guard's stage two allows more (hakios.exynos_cpufreq_ceiling.h) (sanitizers)
+        run: |
+          exec > >(tee check-step-152.log) 2>&1
+          sh tools/exynos-cpufreq-ceiling-test.sh
+      - name: The Galaxy S9's charging rules, its charger guard and the fast-charge path's conditions (hakios.max77705_charge.h) (sanitizers)
+        run: |
+          exec > >(tee check-step-153.log) 2>&1
+          sh tools/max77705-charge-test.sh
+      - name: The USB gadget's CDC-ACM descriptors and control requests (hakios.usb_acm.h) hold together (sanitizers)
+        run: |
+          exec > >(tee check-step-154.log) 2>&1
+          sh tools/usb-acm-test.sh
+      - name: The UFS driver's commands and the whitelist every one passes before it reaches the flash (hakios.ufshc_upiu.h) hold against mutated commands (sanitizers)
+        run: |
+          exec > >(tee check-step-155.log) 2>&1
+          sh tools/ufshc-upiu-test.sh
+      - name: The warm restart's re-entry record, the payload's SHA-256 and the kernel slot's sizes (xnuloader/sboot/warm_record.c, tools/warm_slot.c, a packed BOOT) (sanitizers)
+        run: |
+          exec > >(tee check-step-156.log) 2>&1
+          sh tools/warm-restart-test.sh
+      - name: The commits of the fork of XNU that the profiles pin can be fetched
+        run: |
+          exec > >(tee check-step-157.log) 2>&1
+          |
           for p in ios-16.5 ios-26 ios-27; do python3 tools/xnu-tree.py path "$p"; done
       - name: IPSW profile inspector - synthetic ZIP64 and metadata tests
-        run: python3 sysimage/ipsw-inspect-test.py
-      - name: APFS tools self-test
-          exec > >(tee check-step-06.log) 2>&1
         run: |
+          exec > >(tee check-step-158.log) 2>&1
+          python3 sysimage/ipsw-inspect-test.py
+      - name: APFS tools self-test
+        run: |
+          exec > >(tee check-step-159.log) 2>&1
+          |
           [ -x tools/apfs/run-tests.sh ] && tools/apfs/run-tests.sh || echo "no self-test on this runner"
       - name: SoC args generator reproduces the POCO X5 Pro values
-          exec > >(tee check-step-07.log) 2>&1
         run: |
+          exec > >(tee check-step-160.log) 2>&1
+          |
           sh tools/soc-args-test.sh
           # ... and finds the AOSS mailbox however a phone's own device tree describes it
           python3 tools/soc-args-test-aoss.py
@@ -210,11 +317,9 @@ jobs:
           python3 tools/new-device-test.py
 
       - name: Publish failure diagnostics to the ci-failure-logs branch
-          exec > >(tee check-step-08.log) 2>&1
-        if: failure()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
+          exec > >(tee check-step-161.log) 2>&1
+          |
           set -uo pipefail
           mkdir -p ci-logs-check
           curl -sL --fail -H "Authorization: Bearer $GH_TOKEN" \
