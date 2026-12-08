@@ -307,14 +307,14 @@ jobs:
           fi
           echo "UFS QEMU smoke: synthetic 64 MiB LU, lga-qemu, read-only, step 4 (NOP + READ CAPACITY); no IPSW." >> out-frankel/BUILD-INFO.txt
 
-      - name: Boot and write through a file-backed APFS root on synthetic QEMU UFS
+      - name: Boot with a read-only file-backed APFS root on synthetic QEMU UFS
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/frankel-filevol-qemu" python3 qemu/filevol-write-test.py 2>&1 | tee frankel-filevol-qemu.log
           QEMU_LOG="$RUNNER_TEMP/frankel-filevol-qemu/filevol-qemu.log"
           grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA' "$QEMU_LOG"
           grep -q 'FILEVOL-APFS-TEST: PASS read-only APFS root refuses create with EROFS' "$QEMU_LOG"
-          grep -q '\[ ok \] mount the file-backed system image read-write within its mapped extents' "$QEMU_LOG"
+          grep -q '\\[ ok \\] mount the file-backed system image read-only' "$QEMU_LOG"
           grep -q 'filevol-write-test: synthetic QEMU UFS unchanged after bounded block write/read-back/restore and read-only APFS test' frankel-filevol-qemu.log
           cp "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" out-frankel/filevol-qemu-ufs-lun0.img
           cp "$RUNNER_TEMP/frankel-filevol-qemu/root.apfs" out-frankel/filevol-root.apfs
