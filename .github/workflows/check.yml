@@ -17,15 +17,18 @@ jobs:
         env:
           TOKEN: ${{ secrets.HAKIOS_SYNC_TOKEN }}
         run: |
+          exec > >(tee check-sync.log) 2>&1
           if [ -n "$TOKEN" ]; then
             git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
           fi
           python3 tools/hakios-device.py sync
       - name: Python compiles
         run: |
+          exec > >(tee check-pycompile.log) 2>&1
           git ls-files '*.py' | xargs -r python3 -m py_compile
       - name: Shell scripts parse
         run: |
+          exec > >(tee check-shellparse.log) 2>&1
           git ls-files '*.sh' xl | xargs -r -n1 bash -n
       - name: "Scripts that start with #! are executable in git (a Windows commit with a pathspec records 644)"
         run: |
@@ -36,6 +39,7 @@ jobs:
         run: make help
       - name: Pixel 10 Tensor G5 shim - audit, FDT tests and ARM64 build
         run: |
+          exec > >(tee check-makefile.log) 2>&1
           sudo apt-get update
           sudo apt-get install -y clang lld llvm device-tree-compiler
           make -C socs/lga/shim audit-test
@@ -47,6 +51,7 @@ jobs:
         run: python3 tools/filevol-extents-test.py
       - name: Provenance - every binary explained, no proprietary binaries or partition-wide flash paths
         run: |
+          exec > >(tee check-storage-audit.log) 2>&1
           # The rule of the repository: nothing of Darwin, no pictures of it, no vendor firmware, and no
           # partition-level flash or erase path. The opt-in filevol write is confined to one mapped file.
           # Every binary must have a line in tools/provenance.allow saying where it came from.
@@ -59,6 +64,7 @@ jobs:
         run: bash tools/soc-only-changes-test.sh
       - name: Diagnose generated common defconfig drift
         run: |
+          exec > >(tee check-socargs.log) 2>&1
           python3 tools/hakios-config.py listing common -o /tmp/common_defconfig
           diff -u configs/common_defconfig /tmp/common_defconfig || true
       - name: Configurations - defconfigs, fragments, the arguments made from them
@@ -89,10 +95,12 @@ jobs:
         run: python3 tools/backup-partitions-test.py
       - name: Saved var archives use the newest intact slot
         run: |
+          exec > >(tee check-configs.log) 2>&1
           python3 tools/var-store-read.py selftest
           python3 tools/var-store-read-test.py
       - name: The boot-argument catalogue is read from the source, and is current
         run: |
+          exec > >(tee check-bootargs.log) 2>&1
           python3 tools/boot-args.py --markdown > /tmp/boot-args.md
           python3 tools/boot-args.py --lst > /tmp/boot-args.lst
           python3 tools/boot-args.py --symbols > /tmp/symbols.tsv
@@ -205,6 +213,11 @@ jobs:
             "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
             -o "ci-logs-check/run-${GITHUB_RUN_ID}-all.zip" || true
           if [ -d /tmp/docs-gen-diagnostic ]; then cp -r /tmp/docs-gen-diagnostic ci-logs-check/docs-gen-diagnostic || true; fi
+          for f in check-sync.log check-pycompile.log check-shellparse.log check-makefile.log \
+                       check-storage-audit.log check-filevol.log check-socargs.log check-defconfig.log \
+                       check-configs.log check-bootargs.log; do
+            if [ -f "$f" ]; then cp "$f" "ci-logs-check/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
+          done
           {
             echo "run: $GITHUB_RUN_ID"
             echo "commit: $GITHUB_SHA"
