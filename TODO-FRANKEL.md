@@ -1,46 +1,38 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-08 (07:10 UTC)
+## Current status — 2026-12-08 (07:25 UTC)
 
-### CI state on main
+### CI and verified artifacts
 
-- Latest pushed HEAD before these fixes: 8178f3045c0d2bb5c2f1a2dc9f354dd82e664e6d.
-- Generic XNU build #148 (47920384214): passed.
-- Android builder #2 (47920382353): passed. Gradle/JVM tests and debug APK assembly completed; artifact availability and APK contents still need inspection. No Pixel installation test yet.
-- General check #335 (47920382420): failed in the Frankel storage audit test because its source assertion still expected the old if-not-changed implementation. The actual QEMU script now compares the complete image and rejects any changed byte.
-- Frankel QEMU #203 (47920382059): the actual APFS/UFS integration test passed:
-  - synthetic UFS LUN 0 discovered and GPT parsed;
-  - one 4 MiB APFS file extent mapped inside userdata;
-  - bounded block write/read-back/restore passed and an unmapped LBA was refused before issuing the command;
-  - APFS mounted read-only, root pivot succeeded, and APFS create returned EROFS as designed;
-  - all 12 guest checks passed, including the APFS refusal marker;
-  - all 16 userland progress markers were found;
-  - full 64 MiB synthetic disk image was byte-for-byte unchanged after the test.
-  The workflow was marked failed only because a stale shell grep still expected an APFS read-write mount message. No guest-side failure remains in this run.
-- No physical Pixel 10 boot, physical panel output, or physical storage write has been validated.
+- Main HEAD at the start of this work: c3d997fe9a5fa9f3e9bf547bff970df9326891a2.
+- Generic XNU build #148 passed.
+- Android builder #2 passed Gradle/JVM tests and assembled a debug APK (artifact 16104704524, 5.83 MB APK). It is a build artifact only; no installation or physical Pixel test has been performed.
+- Frankel QEMU #203 passed its guest-level file-volume test: all 12 guest checks, APFS EROFS refusal, root pivot, and all userland progress markers succeeded; the 64 MiB synthetic UFS image was byte-for-byte unchanged. The overall workflow was marked failed because a later shell grep still expected the old read-write APFS mount text.
+- General check #335 failed because tools/frankel-audit-test.py still asserted the old Python source shape ("if not changed") after the test was strengthened to reject any disk changes.
+- Fixes for both stale assertions are committed on main in the next CI cycle.
 
-### APFS and file-volume behavior
+### Android IPSW builder
 
-- The UFS file-volume block path is validated in synthetic QEMU for a bounded write/read-back/restore and refusal of an unmapped LBA.
-- The APFS VFS remains deliberately read-only. The guest verifies EROFS on file creation; this is correct current behavior. No APFS file create/write/unlink support is claimed.
-- The QEMU disk diff confirms the synthetic 64 MiB image remains byte-for-byte unchanged after the test.
-- Persistent runtime state remains on the separately bounded var_store path. The QEMU test does not authorize physical storage writes.
+- The first native APK builds and its initial profile/ZIP64/plist tests pass.
+- A bounded extraction stage is now implemented for exactly four allow-listed members: root filesystem DMG, OS cryptex DMG, App cryptex DMG and DeviceTree.d22ap.im4p.
+- The extractor uses ZIP central-directory sizes, per-member and aggregate output caps, free-space reservation, streaming I/O, CRC checks, fsync and atomic .part-to-final rename. It never uses archive paths as output paths and never extracts arbitrary members.
+- New synthetic JVM tests cover whitelist-only extraction, traversal exclusion, missing payload members and insufficient free space. CI has not yet validated this stage.
+- LZBITMAP decompression, APFS filesystem extraction, APFS image generation and final image export remain unimplemented in the Android app.
 
-### Parallel work
+### APFS boundary
 
-- Android IPSW intake app: native Kotlin app now compiles and its JVM test suite passes in workflow #2. It provides the SAF file picker, private streaming import/resume, free-space reserve, SHA-256, strict ZIP64/profile preflight, and synthetic XML/binary plist tests. It does not yet extract payloads, decompress LZBITMAP, or generate APFS images.
-- Software rasterizer: transparent blits are no-ops and damage bounds cover only pixels actually written; sanitizer CI remains pending.
-- Display: QEMU captures the real boot console only; CoreAnimation composition and physical DPU/panel remain unvalidated.
-- DPU: no physical frame scheduling or panel operation is validated.
+- The APFS VFS intentionally mounts read-only; EROFS on create is the expected behavior.
+- Do not claim APFS file-level writes. The tested write is the low-level UFS file-volume extent test only, and it restores its test block.
+- No physical Pixel 10 boot, physical panel output or physical storage write has been validated.
 
-### Immediate next actions
+### Next actions
 
-1. Re-run general CI and Frankel QEMU after fixing the stale source assertion and workflow grep.
-2. Inspect the successful Android debug APK artifact and add further tests for malformed/large IPSW inputs before implementing extraction.
-3. Implement bounded IPSW member streaming and LZBITMAP decompression with strict output-size, memory and disk-space limits; keep IPSW payloads local and never commit/upload them.
-4. Continue the production display path independently. Do not introduce temporary colour probes or placeholder UI.
-5. Keep all work on main; no physical-storage write tests until the synthetic validation and a separate explicit safety review are complete.
+1. Validate the new extractor with Android Gradle/JVM CI; fix any Kotlin/API/test failures.
+2. Run general check and Frankel QEMU again to confirm the stale audit and workflow checks are corrected.
+3. Port LZBITMAP decompression with strict output bounds, then add safe APFS unpack/build stages and compare generated images against host tooling.
+4. Continue the production display path independently; no placeholder or colour-probe display tests.
+5. Keep all work on main. Keep Apple firmware and extracted payloads local; never commit or upload them.
 
 
 ---
