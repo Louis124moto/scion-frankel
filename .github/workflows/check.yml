@@ -304,6 +304,9 @@ jobs:
           python3 tools/new-device-test.py
 
       - name: Publish failure diagnostics to the ci-failure-logs branch
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           exec > >(tee check-step-161.log) 2>&1
           set -uo pipefail
