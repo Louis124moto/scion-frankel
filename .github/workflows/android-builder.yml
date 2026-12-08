@@ -23,10 +23,16 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK 35
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Run host LZBITMAP tests
+        run: |
+          cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp \\
+            android-builder/native-tests/lzbitmap_test.c android-builder/app/src/main/cpp/libzbitmap.c \\
+            -o /tmp/lzbitmap-host-test
+          /tmp/lzbitmap-host-test
       - name: Run JVM tests and build the debug APK
         run: gradle -p android-builder testDebugUnitTest assembleDebug
       - uses: actions/upload-artifact@v4
