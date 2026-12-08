@@ -1,40 +1,41 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-08 (07:45 UTC)
+## Current status — 2026-12-08 (08:00 UTC)
 
 ### CI and verified artifacts
 
-- Main now contains the Android bounded payload extractor and native LZBITMAP NDK/JNI implementation (af0d9b54f9a71c38fb9b81698336446dc0c5fff9).
+- Main HEAD before this workflow correction: 7180d873a7003a16193eed17fcc117adc10dcfc1.
 - Generic XNU build #148 passed.
-- Android builder #3 passed Gradle/JVM tests and assembled a debug APK with the bounded IPSW payload extractor (run 47999611798). No Pixel installation test yet.
-- Android builder #4 (48000545956) is queued to compile the NDK/JNI decoder and run its host C test.
-- Frankel QEMU #203 guest-level file-volume test passed: all 12 guest checks, APFS EROFS refusal, root pivot, all userland progress markers, and byte-for-byte unchanged 64 MiB synthetic UFS image. The workflow failure was only a stale read-write APFS grep.
-- General check #337 failed in the software-rasterizer test because its expected damage height still included a transparent pixel. The rasterizer correctly skipped that pixel; the corrected 1-pixel damage assertion is prepared but not yet pushed.
-- Frankel QEMU #204 and generic XNU build #149 are still running on the earlier c3d997f commit. The new Android-only commit does not cancel them.
+- Android builder #3 passed the bounded IPSW payload extractor and its JVM tests. No Pixel installation test.
+- Android builder #4 failed before compiling code because the host-test shell command passed a stray backslash to the linker. The workflow command is corrected; run #6 is queued.
+- Android builder #5 also failed on the same old shell command from its earlier commit.
+- Frankel QEMU #204 built XNU, loader and RAM userland; RAM QEMU and the read-only UFS QEMU smoke tests passed. Its APFS/file-volume guest test also passed all 12 checks, confirmed the EROFS refusal, found every progress marker, and left the full 64 MiB synthetic disk byte-for-byte unchanged. The overall workflow failed only at the shell grep for the APFS read-only mount message; the grep pattern was over-escaped and is being changed to fixed-string matching.
+- General checks #337/#338 failed at the rasterizer test's stale expectation that transparent pixels extend damage. The code correctly skips transparent pixels; the expected damage height is corrected in a prepared test-only commit.
+- Generic XNU build #149 remains in progress.
 - No physical Pixel 10 boot, physical panel output or physical storage write has been validated.
 
 ### Android IPSW builder
 
-- Native Android activity supports SAF selection, private streaming import/resume, free-space reserve, SHA-256 and strict iOS 16.5 (20F66) profile inspection.
-- Bounded payload extraction is implemented for exactly three recipe DMGs and DeviceTree.d22ap.im4p. It checks central-directory sizes, duplicate/missing members, CRCs, per-member and aggregate limits, available storage, and writes via fsynced temporary files and rename.
-- Native LZBITMAP decompression is implemented as an NDK/JNI library, processing 64 KiB output blocks with validated 32-bit resource-fork offsets and strict output caps. The Android/NDK build and host tests are pending in workflow #4.
-- The current host fixture covers an uncompressed chunk, size-query preflight, output bounds and malformed input. A compressed donor-file vector is still needed before treating compressed LZBITMAP as validated.
-- APFS container extraction, traversal of APFS trees, full LZBITMAP integration, APFS image generation/verification and final image export remain unfinished.
+- Native Android app imports and validates the exact iOS 16.5 (20F66) IPSW profile locally.
+- Bounded extraction is implemented for the three recipe DMGs and DeviceTree.d22ap.im4p, with strict allow-list, duplicate/missing-member checks, ZIP CRC/size validation, output caps, free-space reservation and atomic temporary-file replacement.
+- Native NDK/JNI LZBITMAP decoder and host C smoke test are present. The host-test workflow command has been corrected; NDK build and test results are pending.
+- The LZBITMAP host fixture covers an uncompressed chunk, size-query preflight, output bounds and malformed input. A compressed donor-file vector is still required.
+- APFS tree extraction, end-to-end LZBITMAP integration, APFS image generation/verification and final image export remain unfinished.
 
 ### APFS and device boundary
 
 - APFS VFS intentionally mounts read-only; EROFS on create is expected. No APFS file create/write/unlink support is claimed.
 - The tested write is the low-level UFS file-volume extent test only, and it restores its test block.
-- The QEMU disk diff confirms the synthetic 64 MiB image remains byte-for-byte unchanged.
+- The synthetic QEMU disk remains byte-for-byte unchanged.
 - No physical Pixel 10 boot, panel output or physical storage write has been validated.
 
 ### Immediate next actions
 
-1. Validate NDK/CMake/JNI compilation and host LZBITMAP tests in Android builder #4; fix any compile/API errors.
-2. Push the prepared raster damage-test correction and rerun general check.
-3. Confirm Frankel QEMU #204 passes the read-only APFS marker and byte-for-byte disk check.
-4. Add a real compressed LZBITMAP fixture, then implement APFS container extraction and image generation/verification.
+1. Confirm the corrected fixed-string APFS mount check in the next Frankel QEMU run.
+2. Validate NDK/JNI compilation and host LZBITMAP tests in Android builder #6; fix any compile/API errors.
+3. Push the prepared raster damage-test correction after generic build #149 completes, then rerun general check.
+4. Add a real compressed LZBITMAP fixture and implement APFS container extraction before integrating full image generation.
 5. Keep all work on main. Keep Apple firmware and extracted payloads local; never commit or upload them. No physical-storage write tests without a separate explicit safety review.
 
 

@@ -314,7 +314,7 @@ jobs:
           QEMU_LOG="$RUNNER_TEMP/frankel-filevol-qemu/filevol-qemu.log"
           grep -q 'FILEVOL-QEMU-TEST: PASS in-range write/read-back, restore, and unmapped LBA' "$QEMU_LOG"
           grep -q 'FILEVOL-APFS-TEST: PASS read-only APFS root refuses create with EROFS' "$QEMU_LOG"
-          grep -q '\\[ ok \\] mount the file-backed system image read-only' "$QEMU_LOG"
+          grep -Fq '[ ok ] mount the file-backed system image read-only' "$QEMU_LOG"
           grep -q 'filevol-write-test: synthetic QEMU UFS unchanged after bounded block write/read-back/restore and read-only APFS test' frankel-filevol-qemu.log
           cp "$RUNNER_TEMP/frankel-filevol-qemu/ufs-lun0.img" out-frankel/filevol-qemu-ufs-lun0.img
           cp "$RUNNER_TEMP/frankel-filevol-qemu/root.apfs" out-frankel/filevol-root.apfs
