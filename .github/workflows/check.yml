@@ -181,6 +181,7 @@ jobs:
           [ ! -d devices/redwood ] || python3 tools/docs-gen.py --check
           python3 tools/docs-check.py
       - name: Capture generated documentation for diagnosis
+        if: failure()
         run: |
           exec > >(tee check-step-135.log) 2>&1
           python3 tools/docs-gen.py
@@ -189,6 +190,7 @@ jobs:
           git diff -- docs/reference/drivers.md > /tmp/docs-gen-diagnostic/drivers.patch
           cp docs/devices/index.md /tmp/docs-gen-diagnostic/devices-index.md
           git diff -- docs/devices/index.md > /tmp/docs-gen-diagnostic/devices-index.patch
+      - name: Upload generated documentation diagnostics
         if: failure()
         uses: actions/upload-artifact@v4
         with:
