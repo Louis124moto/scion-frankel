@@ -3,6 +3,9 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: write
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -190,3 +193,26 @@ jobs:
           python3 tools/soc-args-test-reg.py
           # ... and tools/new-device.py makes a port's directory from a phone's tree, and refuses what it should
           python3 tools/new-device-test.py
+
+      - name: Publish failure diagnostics to the ci-failure-logs branch
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p ci-logs-check
+          curl -sL --fail -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
+            -o "ci-logs-check/run-${GITHUB_RUN_ID}-all.zip" || true
+          if [ -d /tmp/docs-gen-diagnostic ]; then cp -r /tmp/docs-gen-diagnostic ci-logs-check/docs-gen-diagnostic || true; fi
+          {
+            echo "run: $GITHUB_RUN_ID"
+            echo "commit: $GITHUB_SHA"
+            echo "event: $GITHUB_EVENT_NAME"
+          } > "ci-logs-check/run-${GITHUB_RUN_ID}.meta"
+          git config user.name "ci-log-bot"
+          git config user.email "noreply@github.com"
+          git add -f ci-logs-check
+          git commit -qm "ci: check failure diagnostics for run ${GITHUB_RUN_ID} (${GITHUB_SHA})"
+          git push -f origin "HEAD:refs/heads/ci-failure-logs" || echo "PUSH FAILED" >&2
+
