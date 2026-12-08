@@ -1,38 +1,41 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-08 (07:25 UTC)
+## Current status — 2026-12-08 (07:45 UTC)
 
 ### CI and verified artifacts
 
-- Main HEAD at the start of this work: c3d997fe9a5fa9f3e9bf547bff970df9326891a2.
+- Main now contains the Android bounded payload extractor and native LZBITMAP NDK/JNI implementation (af0d9b54f9a71c38fb9b81698336446dc0c5fff9).
 - Generic XNU build #148 passed.
-- Android builder #2 passed Gradle/JVM tests and assembled a debug APK (artifact 16104704524, 5.83 MB APK). It is a build artifact only; no installation or physical Pixel test has been performed.
-- Frankel QEMU #203 passed its guest-level file-volume test: all 12 guest checks, APFS EROFS refusal, root pivot, and all userland progress markers succeeded; the 64 MiB synthetic UFS image was byte-for-byte unchanged. The overall workflow was marked failed because a later shell grep still expected the old read-write APFS mount text.
-- General check #335 failed because tools/frankel-audit-test.py still asserted the old Python source shape ("if not changed") after the test was strengthened to reject any disk changes.
-- Fixes for both stale assertions are committed on main in the next CI cycle.
+- Android builder #3 passed Gradle/JVM tests and assembled a debug APK with the bounded IPSW payload extractor (run 47999611798). No Pixel installation test yet.
+- Android builder #4 (48000545956) is queued to compile the NDK/JNI decoder and run its host C test.
+- Frankel QEMU #203 guest-level file-volume test passed: all 12 guest checks, APFS EROFS refusal, root pivot, all userland progress markers, and byte-for-byte unchanged 64 MiB synthetic UFS image. The workflow failure was only a stale read-write APFS grep.
+- General check #337 failed in the software-rasterizer test because its expected damage height still included a transparent pixel. The rasterizer correctly skipped that pixel; the corrected 1-pixel damage assertion is prepared but not yet pushed.
+- Frankel QEMU #204 and generic XNU build #149 are still running on the earlier c3d997f commit. The new Android-only commit does not cancel them.
+- No physical Pixel 10 boot, physical panel output or physical storage write has been validated.
 
 ### Android IPSW builder
 
-- The first native APK builds and its initial profile/ZIP64/plist tests pass.
-- A bounded extraction stage is now implemented for exactly four allow-listed members: root filesystem DMG, OS cryptex DMG, App cryptex DMG and DeviceTree.d22ap.im4p.
-- The extractor uses ZIP central-directory sizes, per-member and aggregate output caps, free-space reservation, streaming I/O, CRC checks, fsync and atomic .part-to-final rename. It never uses archive paths as output paths and never extracts arbitrary members.
-- New synthetic JVM tests cover whitelist-only extraction, traversal exclusion, missing payload members and insufficient free space. CI has not yet validated this stage.
-- LZBITMAP decompression, APFS filesystem extraction, APFS image generation and final image export remain unimplemented in the Android app.
+- Native Android activity supports SAF selection, private streaming import/resume, free-space reserve, SHA-256 and strict iOS 16.5 (20F66) profile inspection.
+- Bounded payload extraction is implemented for exactly three recipe DMGs and DeviceTree.d22ap.im4p. It checks central-directory sizes, duplicate/missing members, CRCs, per-member and aggregate limits, available storage, and writes via fsynced temporary files and rename.
+- Native LZBITMAP decompression is implemented as an NDK/JNI library, processing 64 KiB output blocks with validated 32-bit resource-fork offsets and strict output caps. The Android/NDK build and host tests are pending in workflow #4.
+- The current host fixture covers an uncompressed chunk, size-query preflight, output bounds and malformed input. A compressed donor-file vector is still needed before treating compressed LZBITMAP as validated.
+- APFS container extraction, traversal of APFS trees, full LZBITMAP integration, APFS image generation/verification and final image export remain unfinished.
 
-### APFS boundary
+### APFS and device boundary
 
-- The APFS VFS intentionally mounts read-only; EROFS on create is the expected behavior.
-- Do not claim APFS file-level writes. The tested write is the low-level UFS file-volume extent test only, and it restores its test block.
-- No physical Pixel 10 boot, physical panel output or physical storage write has been validated.
+- APFS VFS intentionally mounts read-only; EROFS on create is expected. No APFS file create/write/unlink support is claimed.
+- The tested write is the low-level UFS file-volume extent test only, and it restores its test block.
+- The QEMU disk diff confirms the synthetic 64 MiB image remains byte-for-byte unchanged.
+- No physical Pixel 10 boot, panel output or physical storage write has been validated.
 
-### Next actions
+### Immediate next actions
 
-1. Validate the new extractor with Android Gradle/JVM CI; fix any Kotlin/API/test failures.
-2. Run general check and Frankel QEMU again to confirm the stale audit and workflow checks are corrected.
-3. Port LZBITMAP decompression with strict output bounds, then add safe APFS unpack/build stages and compare generated images against host tooling.
-4. Continue the production display path independently; no placeholder or colour-probe display tests.
-5. Keep all work on main. Keep Apple firmware and extracted payloads local; never commit or upload them.
+1. Validate NDK/CMake/JNI compilation and host LZBITMAP tests in Android builder #4; fix any compile/API errors.
+2. Push the prepared raster damage-test correction and rerun general check.
+3. Confirm Frankel QEMU #204 passes the read-only APFS marker and byte-for-byte disk check.
+4. Add a real compressed LZBITMAP fixture, then implement APFS container extraction and image generation/verification.
+5. Keep all work on main. Keep Apple firmware and extracted payloads local; never commit or upload them. No physical-storage write tests without a separate explicit safety review.
 
 
 ---
