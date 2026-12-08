@@ -29,14 +29,40 @@ jobs:
           gradle-version: "8.9"
       - name: Run host LZBITMAP tests
         run: |
+          exec > >(tee android-lzbitmap.log) 2>&1
           cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp android-builder/native-tests/lzbitmap_test.c android-builder/app/src/main/cpp/libzbitmap.c -o /tmp/lzbitmap-host-test
           /tmp/lzbitmap-host-test
       - name: Run host LZFSE tests
         run: |
+          exec > >(tee android-lzfse.log) 2>&1
           cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp/lzfse android-builder/native-tests/lzfse_test.c android-builder/app/src/main/cpp/lzfse/lzfse_fse.c android-builder/app/src/main/cpp/lzfse/lzfse_decode.c android-builder/app/src/main/cpp/lzfse/lzfse_decode_base.c android-builder/app/src/main/cpp/lzfse/lzvn_decode_base.c -o /tmp/lzfse-host-test
           /tmp/lzfse-host-test
       - name: Run JVM tests and build the debug APK
-        run: gradle -p android-builder testDebugUnitTest assembleDebug
+        run: |
+          exec > >(tee android-gradle.log) 2>&1
+          gradle -p android-builder testDebugUnitTest assembleDebug
+      - name: Publish failure diagnostics to the ci-failure-logs branch
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p ci-logs-check
+          curl -sL --fail -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/logs" \
+            -o "ci-logs-check/run-${GITHUB_RUN_ID}-all.zip" || true
+          for f in android-*.log; do
+            if [ -f "$f" ]; then cp "$f" "ci-logs-check/${f%.log}.run-${GITHUB_RUN_ID}.log"; fi
+          done
+          {
+            echo "sha $(git rev-parse HEAD)"
+            date -u
+          } > ci-logs-check/android-run-info.txt
+          git config user.name "Louis leneveu"
+          git config user.email "louisleneveu@users.noreply.github.com"
+          git add ci-logs-check
+          git commit -m "ci: android builder failure diagnostics for run ${GITHUB_RUN_ID} ($(git rev-parse HEAD))"
+          git push -f origin HEAD:ci-failure-logs
       - uses: actions/upload-artifact@v4
         with:
           name: scion-android-builder-debug
