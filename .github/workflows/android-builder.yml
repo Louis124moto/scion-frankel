@@ -112,6 +112,9 @@ jobs:
             echo "no diagnostics issue could be written; find err: $(cat /tmp/gh-find.err 2>/dev/null); create err: $(cat /tmp/gh-create.err 2>/dev/null)" >&2
           fi
           head -n 5 /tmp/android-report.txt
+          curl -sS -H "Title: scion frankel android report run ${GITHUB_RUN_ID}" \
+            --data-binary "@/tmp/android-report.txt" "https://ntfy.sh/scion-frankel-ci-8f3k1" \
+            || echo "ntfy publish failed"
       - uses: actions/upload-artifact@v4
         with:
           name: scion-android-builder-debug
