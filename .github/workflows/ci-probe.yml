@@ -14,25 +14,33 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Write through git push to a probe branch
+      - name: Attempt every write channel and publish the exact outcomes over ntfy
         run: |
-          set -x
-          mkdir -p ci-probe
-          echo "probe run ${GITHUB_RUN_ID} at $(date -u)" > "ci-probe/run-${GITHUB_RUN_ID}.txt"
-          git config user.name "ci-probe-bot"
-          git config user.email "noreply@github.com"
-          git add ci-probe
-          git commit -qm "probe run ${GITHUB_RUN_ID}"
-          git push -f origin "HEAD:refs/heads/ci-probe"
-      - name: Write through the issues REST API
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -x
-          gh --version
-          gh api "repos/${GITHUB_REPOSITORY}/issues" \
-            -f title="ci-probe ${GITHUB_RUN_ID}" \
-            -f body="Probe of the issues write channel, run ${GITHUB_RUN_ID} at $(date -u)." \
-            --jq '.number'
-      - name: The probe passed
-        run: echo "both write channels succeeded"
+          report=/tmp/probe-report.txt
+          {
+            echo "probe run ${GITHUB_RUN_ID} on ${GITHUB_SHA} at $(date -u)"
+            echo
+            echo "=== gh version ==="
+            gh --version || echo "gh missing"
+            echo
+            echo "=== issues REST API (GH_TOKEN) ==="
+            GH_TOKEN="${{ github.token }}" gh api "repos/${GITHUB_REPOSITORY}/issues" \
+              -f title="ci-probe ${GITHUB_RUN_ID}" \
+              -f body="Probe of the issues write channel." 2>&1 || true
+            echo
+            echo "=== git push to a probe branch ==="
+            mkdir -p ci-probe
+            echo "probe run ${GITHUB_RUN_ID} at $(date -u)" > "ci-probe/run-${GITHUB_RUN_ID}.txt"
+            git config user.name "ci-probe-bot"
+            git config user.email "noreply@github.com"
+            git add ci-probe
+            git commit -qm "probe run ${GITHUB_RUN_ID}" 2>&1 || true
+            git push -f origin "HEAD:refs/heads/ci-probe" 2>&1 || true
+            echo
+            echo "=== token scopes ==="
+            GH_TOKEN="${{ github.token }}" gh api -i "repos/${GITHUB_REPOSITORY}" 2>&1 | head -n 40 || true
+          } > "$report" 2>&1
+          head -n 100 "$report"
+          curl -sS -H "Title: scion frankel ci probe run ${GITHUB_RUN_ID}" \
+            --data-binary "@$report" "https://ntfy.sh/scion-frankel-ci-8f3k1" \
+            || echo "ntfy publish failed"
