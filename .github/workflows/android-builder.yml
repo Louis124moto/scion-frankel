@@ -49,6 +49,12 @@ jobs:
             || { bash ci/android-publish.sh lzfse fail; exit 1; }
           /tmp/lzfse-host-test || { bash ci/android-publish.sh lzfse fail; exit 1; }
           bash ci/android-publish.sh lzfse ok
+      - name: Host APFS tasks tests (census and extraction against mkapfs.py)
+        run: |
+          exec > >(tee android-apfs.log) 2>&1
+          bash android-builder/native-tests/run-apfs-tests.sh \
+            || { bash ci/android-publish.sh apfs fail; exit 1; }
+          bash ci/android-publish.sh apfs ok
       - name: Run JVM tests and build the debug APK
         run: |
           exec > >(tee android-gradle.log) 2>&1
