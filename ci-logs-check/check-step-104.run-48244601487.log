@@ -1,0 +1,2 @@
+not executable in git (git update-index --chmod=+x):
+android-builder/native-tests/compare-census.py

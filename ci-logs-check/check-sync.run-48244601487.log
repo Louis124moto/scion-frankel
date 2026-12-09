@@ -1,0 +1,15 @@
+hakios-device: redwood: cloning https://github.com/Scion-Project/hakios-sm7325.git
+hakios-device: device redwood at a8e7a875f2f0
+hakios-device: starlte: cloning https://github.com/Scion-Project/scion-starlte.git
+hakios-device: device starlte at 077d97f29fbb
+hakios-device: lga: cloning https://github.com/Scion-Project/scion-soc-lga.git
+hakios-device: soc lga at 0a332c35c7a0
+hakios-device: frankel: cloning https://github.com/Scion-Project/scion-frankel.git
+hakios-device: device frankel at 827b93e9a9d2
+hakios-device: hakios-uefi: cloning https://github.com/Scion-Project/hakios-uefi.git
+hakios-device: uefi hakios-uefi at 1c6522893266
+hakios-device: star2lte: cloning https://github.com/Scion-Project/scion-star2lte.git
+hakios-device: device star2lte at cb32d61e7718
+hakios-device: crownlte: cloning https://github.com/Scion-Project/scion-crownlte.git
+hakios-device: device crownlte at 3f72e9d4bb9a
+hakios-device: 7 repositories synced
