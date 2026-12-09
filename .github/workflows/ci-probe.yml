@@ -44,3 +44,5 @@ jobs:
           curl -sS -H "Title: scion frankel ci probe run ${GITHUB_RUN_ID}" \
             --data-binary "@$report" "https://ntfy.sh/scion-frankel-ci-8f3k1" \
             || echo "ntfy publish failed"
+
+# probe rerun
