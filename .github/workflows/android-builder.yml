@@ -26,24 +26,34 @@ jobs:
         with:
           packages: platform-tools
       - name: Install Android SDK 35
-        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+        run: |
+          exec > >(tee android-sdk.log) 2>&1
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1" \
+            || { bash ci/android-publish.sh sdk fail; exit 1; }
+          bash ci/android-publish.sh sdk ok
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
       - name: Run host LZBITMAP tests
         run: |
           exec > >(tee android-lzbitmap.log) 2>&1
-          cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp android-builder/native-tests/lzbitmap_test.c android-builder/app/src/main/cpp/libzbitmap.c -o /tmp/lzbitmap-host-test
-          /tmp/lzbitmap-host-test
+          cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp android-builder/native-tests/lzbitmap_test.c android-builder/app/src/main/cpp/libzbitmap.c -o /tmp/lzbitmap-host-test \
+            || { bash ci/android-publish.sh lzbitmap fail; exit 1; }
+          /tmp/lzbitmap-host-test || { bash ci/android-publish.sh lzbitmap fail; exit 1; }
+          bash ci/android-publish.sh lzbitmap ok
       - name: Run host LZFSE tests
         run: |
           exec > >(tee android-lzfse.log) 2>&1
-          cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp/lzfse android-builder/native-tests/lzfse_test.c android-builder/app/src/main/cpp/lzfse/lzfse_fse.c android-builder/app/src/main/cpp/lzfse/lzfse_decode.c android-builder/app/src/main/cpp/lzfse/lzfse_decode_base.c android-builder/app/src/main/cpp/lzfse/lzvn_decode_base.c -o /tmp/lzfse-host-test
-          /tmp/lzfse-host-test
+          cc -std=c11 -Wall -Wextra -Iandroid-builder/app/src/main/cpp/lzfse android-builder/native-tests/lzfse_test.c android-builder/app/src/main/cpp/lzfse/lzfse_fse.c android-builder/app/src/main/cpp/lzfse/lzfse_decode.c android-builder/app/src/main/cpp/lzfse/lzfse_decode_base.c android-builder/app/src/main/cpp/lzfse/lzvn_decode_base.c -o /tmp/lzfse-host-test \
+            || { bash ci/android-publish.sh lzfse fail; exit 1; }
+          /tmp/lzfse-host-test || { bash ci/android-publish.sh lzfse fail; exit 1; }
+          bash ci/android-publish.sh lzfse ok
       - name: Run JVM tests and build the debug APK
         run: |
           exec > >(tee android-gradle.log) 2>&1
-          gradle -p android-builder testDebugUnitTest assembleDebug
+          gradle -p android-builder testDebugUnitTest assembleDebug \
+            || { bash ci/android-publish.sh gradle fail; exit 1; }
+          bash ci/android-publish.sh gradle ok
       - name: Publish failure diagnostics to the ci-failure-logs branch
         if: failure()
         env:
