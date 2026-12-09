@@ -1,7 +1,15 @@
 # Pixel 10 (frankel) port — engineering TODO
 
 
-## Current status — 2026-12-08 (08:15 UTC)
+## Current status — 2026-12-09 (06:35 UTC)
+
+### 2026-12-09 work log
+- check.yml suite green since runs #356-#363; the startup-failure saga (runs #345-#348 never started: tee conversion had merged a run: step with a uses: step) is closed.
+- android-builder red since #9 (#9-#19, ~1m20 each) and the failure publisher publishes nothing; #19 with contents:write changed nothing. Diagnosis moved into the workflow itself: each step (sdk, lzbitmap, lzfse, gradle) now publishes its own log + status marker to ci-failure-logs on success AND failure (ci/android-publish.sh), so the branch head names the frontier. Run #20 (b3200b1) was the first to outlive the old 1m20 failure point (still building at 30+ min), which points at the failing steps being fixed and the build now simply running long.
+- SystemSelector.kt: faithful Kotlin port of sysimage/select-system.py over the APFS census (staged-apps move, framework caps, KEEP_METALLIB/KEEP_MODELS/KEEP_DAEMONS, plugin executables, lproj rules, symlink/directory rules, manifest+files output), with 11 bounded JVM tests.
+- apfs_jni.c census now carries the symlink target as an optional 7th column (read via apfs_readlink); the manifest of the rebuilt system is written from it.
+
+(2026-12-08)
 
 ### CI and verified artifacts
 
@@ -32,10 +40,10 @@
 
 ### Immediate next actions
 
-1. Wait for the check runs that publish diagnostics for the first time (publisher now has if: failure() and GH_TOKEN), then fix the real failing step (last known failures: #349 at 2m27s, #350 at 3m35s; earlier steps already validated).
-2. Verify android-builder #9/#10 (UDIF reader + LZFSE host test + JVM DmgReader tests) and the check runs over the same commits.
-3. Compile the kernel APFS reading code (bsd/miscfs/apfs/apfs_lib.c, apfs_zbitmap.c, apfs_deflate.c and the shim, from Scion-Project/xnu at the pinned fork commit 745c2ea772bd, user-approved to be committed under APSL 2.0) into an Android NDK library with a file-backed device context, and expose bounded census/extract over JNI.
-4. Verify the native port against tools/apfs/apfs.py outputs on the same synthetic images in CI, then wire the extraction stage (7z+unzbm equivalent) into the builder before image generation.
+1. Read the per-step diagnostics from android-builder runs #20+ on ci-failure-logs (each step publishes its own marker/log now); if a step still fails, fix it and iterate to GREEN with the APK artifact.
+2. In CI, validate the native APFS census/extract against tools/apfs/apfs.py on synthetic images made by tools/apfs/mkapfs.py (the run-tests.sh standard), including the new symlink-target column.
+3. Wire SystemSelector.kt (select-system.py port, committed) on top of ApfsReader: donor census -> system.files + system.manifest, cross-checked against select-system.py on a synthetic listing.
+4. Then the APFS image writer (mkapfs.py port), verification, and export (docs/android-ipsw-builder.md sequence).
 5. Keep all work on main. Keep Apple firmware and extracted payloads local; never commit or upload them. No physical-storage write tests without a separate explicit safety review.
 
 
