@@ -14,16 +14,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Write through the issues REST API
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -x
-          gh --version
-          gh api "repos/${GITHUB_REPOSITORY}/issues" \
-            -f title="ci-probe ${GITHUB_RUN_ID}" \
-            -f body="Probe of the issues write channel, run ${GITHUB_RUN_ID} at $(date -u)." \
-            --jq '.number'
       - name: Write through git push to a probe branch
         run: |
           set -x
@@ -34,5 +24,15 @@ jobs:
           git add ci-probe
           git commit -qm "probe run ${GITHUB_RUN_ID}"
           git push -f origin "HEAD:refs/heads/ci-probe"
+      - name: Write through the issues REST API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -x
+          gh --version
+          gh api "repos/${GITHUB_REPOSITORY}/issues" \
+            -f title="ci-probe ${GITHUB_RUN_ID}" \
+            -f body="Probe of the issues write channel, run ${GITHUB_RUN_ID} at $(date -u)." \
+            --jq '.number'
       - name: The probe passed
         run: echo "both write channels succeeded"
